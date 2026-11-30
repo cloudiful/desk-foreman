@@ -1,6 +1,3 @@
-//! Service-enabled ensure integration tests (issue 749 P2a,
-//! `#[cfg(test)]`).
-//!
 //! Drives the real ensure path through the fake Docker CLI to prove the
 //! launch contract: a configured service injects the network and the
 //! credential env-file and nothing else, reuse refuses a container whose
@@ -43,8 +40,6 @@ mod launch_cases {
         }
     }
 
-    /// Fake that reports no pre-existing container, accepts `run`, and
-    /// reports the requested owner `running` on inspect.
     fn creation_backend(
         dir: &Path,
         log: &Path,

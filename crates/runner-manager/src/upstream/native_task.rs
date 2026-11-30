@@ -1,8 +1,3 @@
-//! Seed retrieval and dispatch for native-task preparation (issue 753 P2b).
-//!
-//! The manager fetches a job's sealed seed from the authenticated control plane
-//! and materializes it through the backend. Two rules shape this module:
-//!
 //! - **Bounds before decode.** The response body is read with a hard byte cap
 //!   while it streams, so an oversized or unlabelled body is refused before any
 //!   JSON is parsed. `Content-Length` is never trusted on its own.
@@ -10,7 +5,6 @@
 //!   and re-hashed with the shared `runner_protocol::task_seed` helper, and the
 //!   result must equal the identity the job announced. A mismatch fails before
 //!   any filesystem write.
-//!
 //! Nothing here logs seed content, and no path or subject from the response is
 //! used to build a filesystem path: the layout comes from the trusted job
 //! identity alone.
@@ -27,10 +21,8 @@ use uuid::Uuid;
 
 use crate::runtime::RunnerBackend;
 
-/// Hard cap on the seed response body, applied while streaming.
 const MAX_SEED_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
 
-/// Reserved wire-id prefix for durable environment jobs.
 const ENVJOB_PREFIX: &str = "envjob:";
 
 /// The bounded seed content the control plane returns.
@@ -42,12 +34,6 @@ struct NativeTaskSeedContent {
     files: Vec<SourceSeedSnapshotFile>,
 }
 
-/// Dispatch one durable native-task preparation job.
-///
-/// The seed is fetched over the manager's own bearer and validated with the
-/// shared rules; the backend then does the filesystem work. Any failure here is
-/// reported as a failed result, which the control plane turns into an
-/// `uncertain` task — never a false success.
 pub(crate) async fn execute_job(
     client: &Client,
     base_url: &str,
@@ -70,10 +56,6 @@ pub(crate) async fn execute_job(
     Ok(serde_json::to_value(result)?)
 }
 
-/// Fetch, validate and materialize one preparation.
-///
-/// `job_id` is the polled wire id; the route is derived from the configured
-/// base URL and the manager's own registered id, never from the payload.
 pub(crate) async fn prepare(
     client: &Client,
     base_url: &str,
@@ -92,7 +74,6 @@ pub(crate) async fn prepare(
     backend.prepare_native_task(request, bundle).await
 }
 
-/// Parse the durable wire id carried by a polled job.
 pub(crate) fn parse_wire_id(job_id: &str) -> anyhow::Result<Uuid> {
     let raw = job_id
         .strip_prefix(ENVJOB_PREFIX)
@@ -100,8 +81,6 @@ pub(crate) fn parse_wire_id(job_id: &str) -> anyhow::Result<Uuid> {
     Uuid::parse_str(raw).map_err(|_| anyhow::anyhow!("durable native task job id is not a UUID"))
 }
 
-/// Fetch the seed body with a streaming cap.
-///
 /// The cap is enforced chunk by chunk, so a body that exceeds it is refused
 /// even when the server advertises no length or a false one.
 async fn fetch_body(
@@ -139,10 +118,6 @@ async fn fetch_body(
     Ok(body)
 }
 
-/// Decode and validate a fetched seed body against the announced identity.
-///
-/// Split out so the bounds/digest rules are testable without a live control
-/// plane: this is the exact function a live fetch feeds.
 pub(crate) fn decode_and_validate(
     body: &[u8],
     request: &PrepareNativeTaskRequest,

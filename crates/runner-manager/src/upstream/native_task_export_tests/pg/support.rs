@@ -98,7 +98,6 @@ impl StateDirGuard {
             .parent()
             .expect("fixture root parent")
             .join("manager-state");
-        // The isolated integration command is single-threaded; this guard serializes test overrides.
         unsafe { std::env::set_var(NAME, state_dir) };
         Self {
             _lock: lock,
@@ -110,7 +109,6 @@ impl StateDirGuard {
 impl Drop for StateDirGuard {
     fn drop(&mut self) {
         const NAME: &str = "RUNNER_EXECUTION_ENVIRONMENT_STATE_DIR";
-        // Restore only this test process's profile input after the backend call completes.
         unsafe {
             if let Some(value) = self.previous.take() {
                 std::env::set_var(NAME, value);

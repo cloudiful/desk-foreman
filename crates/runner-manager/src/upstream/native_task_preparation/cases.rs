@@ -1,8 +1,3 @@
-//! Named gate cases for native-task preparation (issue 753 P2b).
-//!
-//! Real isolated PostgreSQL, the real DF router and the real manager dispatch,
-//! with no Docker.
-
 use desk_foreman::db::execution_environments::tasks::seeds::find_native_task_seed;
 use runner_protocol::{PrepareNativeTaskRequest, SourceSeedSnapshotFile, validate_seed_bundle};
 use uuid::Uuid;
@@ -25,7 +20,6 @@ async fn native_task_preparation_poll_fetch_materialize_ack() {
     let request = prepare_request(&job);
     assert_eq!(request.task_id, rig.task_id);
 
-    // Fetch + materialize through the real dispatch helper and backend.
     let result = mgr_native_task::prepare(
         &rig.client,
         &rig.base,
@@ -39,7 +33,6 @@ async fn native_task_preparation_poll_fetch_materialize_ack() {
     .expect("prepare");
     assert!(result.prepared);
 
-    // Acknowledge as the manager.
     let response = rig
         .client
         .post(format!(
@@ -64,8 +57,6 @@ async fn native_task_preparation_poll_fetch_materialize_ack() {
     );
 
     assert_eq!(rig.task_state().await, "prepared");
-    // The environment readiness and candidate are untouched by a
-    // preparation.
     let (candidate, state) = rig.environment_fence().await;
     assert_eq!(candidate, None, "a preparation never sets a candidate");
     assert_eq!(
@@ -73,7 +64,6 @@ async fn native_task_preparation_poll_fetch_materialize_ack() {
         "a preparation never makes an environment ready"
     );
 
-    // The checkout is byte-exact, including non-ASCII UTF-8.
     let tree = rig.tree_dir();
     assert_eq!(
         std::fs::read_to_string(tree.join("src/main.rs")).expect("read"),
@@ -86,7 +76,6 @@ async fn native_task_preparation_poll_fetch_materialize_ack() {
     rig.db.teardown().await;
 }
 
-/// A foreign manager cannot retrieve another manager's sealed seed.
 #[tokio::test]
 #[ignore = "requires isolatedPG; mandatory named gate"]
 async fn unauthorized_manager_seed_is_404() {
@@ -109,7 +98,6 @@ async fn unauthorized_manager_seed_is_404() {
     rig.db.teardown().await;
 }
 
-/// A job that is no longer live cannot be retrieved.
 #[tokio::test]
 #[ignore = "requires isolatedPG; mandatory named gate"]
 async fn an_expired_job_retrieval_is_refused() {
@@ -135,8 +123,6 @@ async fn an_expired_job_retrieval_is_refused() {
     rig.db.teardown().await;
 }
 
-/// A disabled root yields a fixed unsupported failure, and the control
-/// plane keeps the task uncertain rather than pretending success.
 #[tokio::test]
 #[ignore = "requires isolatedPG; mandatory named gate"]
 async fn a_disabled_root_cannot_produce_a_false_success() {
@@ -158,7 +144,6 @@ async fn a_disabled_root_cannot_produce_a_false_success() {
     .expect_err("disabled root must fail");
     assert!(error.to_string().contains("not configured"), "{error}");
 
-    // Report the failure as the manager would.
     let response = rig
         .client
         .post(format!(
@@ -177,7 +162,6 @@ async fn a_disabled_root_cannot_produce_a_false_success() {
         .expect("result");
     assert_eq!(response.status(), 204);
     assert_eq!(rig.task_state().await, "uncertain");
-    // No tree was created anywhere.
     assert!(!rig.root.join(rig.env_id.to_string()).exists());
     rig.db.teardown().await;
 }
@@ -213,7 +197,6 @@ async fn mismatched_seed_never_writes_and_repeat_is_stable() {
         .join(rig.task_id.to_string());
     assert!(!task_dir.join("tree").exists());
 
-    // Now a correct call materializes, and a repeat leaves the inode alone.
     let request: PrepareNativeTaskRequest =
         serde_json::from_value(job.payload.clone()).expect("prepare request");
     mgr_native_task::prepare(
@@ -249,7 +232,6 @@ async fn mismatched_seed_never_writes_and_repeat_is_stable() {
     rig.db.teardown().await;
 }
 
-/// The fetched seed round-trips through the shared rules unchanged.
 #[tokio::test]
 #[ignore = "requires isolatedPG; mandatory named gate"]
 async fn the_fetched_seed_matches_the_sealed_digest() {
@@ -267,7 +249,6 @@ async fn the_fetched_seed_matches_the_sealed_digest() {
     assert_eq!(descriptor.manifest_sha256, request.manifest_sha256);
     assert_eq!(descriptor.file_count, request.file_count);
     assert_eq!(descriptor.total_bytes, request.total_bytes);
-    // The shared validator agrees with the sealed digest.
     let bundle = validate_seed_bundle(&[
         SourceSeedSnapshotFile::new("a/b.txt", "x"),
         SourceSeedSnapshotFile::new("c.txt", "y"),

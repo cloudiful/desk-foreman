@@ -1,8 +1,4 @@
 //! Basic workspace-binding CRUD plus the fenced-write row lock.
-//!
-//! Takeover handover logic lives in [`super::workspace_takeover`] (re-exported
-//! via `queries::`); this file stays under the 400-line cap.
-//!
 //! Every path that can write this workspace passes through
 //! [`native_task_guard`] first, so a durable native task and a legacy writer
 //! can never overlap. The guard is wiring only: each call site re-reads it
@@ -239,7 +235,6 @@ pub async fn release_workspace_write_lease_in_transaction(
 }
 
 /// Lock the workspace binding row for fenced write admission.
-///
 /// Returns the open transaction (holding the row lock) plus the locked
 /// row. The caller must run the pure lease check
 /// ([`crate::actor::check_write_lease`]) against the locked row and keep
@@ -281,9 +276,6 @@ pub async fn lock_workspace_binding_for_write<'a>(
 }
 
 /// Read the current lease state for an active resource workspace binding.
-///
-/// Scoped to the caller's application id and resource identity so that
-/// callers cannot enumerate leases for unrelated bindings.
 pub async fn find_active_resource_workspace_lease(
     pool: &PgPool,
     application_id: i64,

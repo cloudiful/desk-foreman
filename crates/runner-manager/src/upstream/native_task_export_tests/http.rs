@@ -202,7 +202,6 @@ async fn native_task_export_upload_disconnect_is_not_success() {
         let (mut socket, _) = listener.accept().await.unwrap();
         let mut bytes = [0; 4096];
         assert!(socket.read(&mut bytes).await.unwrap() > 0);
-        // Drop the connection without an upload acknowledgement.
     });
     let job = RunnerJob {
         job_id: format!("envjob:{}", uuid::Uuid::new_v4()),

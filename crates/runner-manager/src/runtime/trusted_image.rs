@@ -1,5 +1,4 @@
 //! Neutral digest-pinned trusted image validation.
-//!
 //! This grammar is shared by every trusted manager-owned container image. It
 //! accepts only `name@sha256:<64 lowercase hex>` and never echoes the image
 //! value in an error.

@@ -306,7 +306,6 @@ impl DockerRunnerBackend {
         network_enabled: bool,
         config: &RunnerManagerConfig,
     ) -> anyhow::Result<()> {
-        // Ownership is resolved from the manager-visible workspace; the mount uses the host path.
         let user_spec =
             super::docker::workspace_owner_user_spec(workspace_root).with_context(|| {
                 format!(

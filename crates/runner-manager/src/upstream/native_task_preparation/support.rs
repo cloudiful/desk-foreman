@@ -1,6 +1,3 @@
-//! Rig and fixtures for the mandatory native-task preparation gate
-//! (issue 753 P2b).
-
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -24,7 +21,6 @@ use crate::upstream_service_relay::full_gateway_support::support::{
     create_app, create_manager, spawn_df, test_state,
 };
 
-/// How long a gate request may take.
 pub(super) const GATE_TIMEOUT: Duration = Duration::from_secs(20);
 
 /// One preparation rig with a real router and a real trusted root.
@@ -43,7 +39,6 @@ pub(crate) struct Rig {
     pub(crate) client: reqwest::Client,
 }
 
-/// The current process's effective uid.
 pub(crate) fn current_uid() -> u32 {
     UidSource::Proc.effective_uid().expect("effective uid")
 }
@@ -57,7 +52,6 @@ pub(super) fn root(temp: &tempfile::TempDir) -> PathBuf {
     path
 }
 
-/// A manager config for the backend, with the given root and identity.
 pub(crate) fn manager_config(
     root: Option<PathBuf>,
     manager_id: i64,
@@ -103,7 +97,6 @@ pub(super) async fn online_manager(pool: &PgPool, name: &str) -> (i64, String) {
     (manager_id, token)
 }
 
-/// The canonical plan for a `(path, content)` list.
 pub(super) fn plan_of(files: &[(&str, &str)]) -> runner_protocol::SeedBundle {
     let entries: Vec<SourceSeedSnapshotFile> = files
         .iter()
@@ -112,17 +105,11 @@ pub(super) fn plan_of(files: &[(&str, &str)]) -> runner_protocol::SeedBundle {
     plan_task_seed(&entries).expect("plan")
 }
 
-/// Ensure the environment and pin it into the exact idle shape a task may bind.
 async fn prepare_environment(pool: &PgPool, app_id: i64, manager_id: i64) -> Uuid {
     prepare_environment_with(pool, app_id, Some(manager_id)).await
 }
 
 /// The same idle fence, with the manager assignment left optional.
-///
-/// `None` produces the genuinely cold environment a public `ensure` leaves
-/// behind: no manager is written at all, so admission has to pin one on the
-/// task and the native start has to bind it. The default warm shape is
-/// unchanged.
 async fn prepare_environment_with(pool: &PgPool, app_id: i64, manager_id: Option<i64>) -> Uuid {
     let outcome = desk_foreman::db::queries::ensure_execution_environment(
         pool,
@@ -154,7 +141,6 @@ async fn prepare_environment_with(pool: &PgPool, app_id: i64, manager_id: Option
     env_id
 }
 
-/// Create one live code-project resource workspace binding.
 async fn artifact_binding(pool: &PgPool, app_id: i64) -> i64 {
     let (id,): (i64,) = sqlx::query_as(
         "INSERT INTO workspace_bindings ( \
@@ -171,14 +157,10 @@ async fn artifact_binding(pool: &PgPool, app_id: i64) -> i64 {
 }
 
 impl Rig {
-    /// Build an admitted, seeded task whose preparation is scheduled.
     pub(crate) async fn start(files: &[(&str, &str)]) -> Self {
         Self::build(files, false).await
     }
 
-    /// The same task on the genuinely cold environment (issue 824 P1): the
-    /// environment keeps `assigned_manager_id = NULL`, exactly as a public
-    /// ensure leaves it, and no helper writes a manager onto it.
     pub(crate) async fn start_cold(files: &[(&str, &str)]) -> Self {
         Self::build(files, true).await
     }
@@ -245,12 +227,10 @@ impl Rig {
         }
     }
 
-    /// A backend with a real filesystem store and isolated durable state root.
     pub(crate) fn backend(&self, root: Option<PathBuf>) -> Arc<dyn RunnerBackend> {
         test_backend::build(root, self.manager_id, self._temp.path())
     }
 
-    /// Poll the durable job as the manager.
     pub(crate) async fn poll(&self) -> RunnerJob {
         let response = self
             .client
@@ -268,7 +248,6 @@ impl Rig {
         job.expect("a preparation job is claimable")
     }
 
-    /// The task's current state.
     pub(crate) async fn task_state(&self) -> String {
         let (state,): (String,) =
             sqlx::query_as("SELECT state FROM execution_environment_tasks WHERE task_id = $1")
@@ -279,7 +258,6 @@ impl Rig {
         state
     }
 
-    /// The environment's candidate generation and state.
     pub(crate) async fn environment_fence(&self) -> (Option<i64>, String) {
         sqlx::query_as(
             "SELECT container_generation, state FROM execution_environments WHERE environment_id = $1",
@@ -313,7 +291,6 @@ async fn seal_seed(
         .expect("seal seed");
 }
 
-/// Parse a preparation request out of a polled job payload.
 pub(super) fn prepare_request(job: &RunnerJob) -> PrepareNativeTaskRequest {
     serde_json::from_value(job.payload.clone()).expect("prepare request")
 }

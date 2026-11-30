@@ -74,10 +74,6 @@ async fn main() -> anyhow::Result<()> {
                 tracing::error!(error = %error, "runner upstream worker exited");
             }
         });
-        // The reverse relay rides beside the pull worker on the same
-        // bearer and control-plane URL. It disables itself when there is
-        // no docker backend or no URL, so a direct-backend or standalone
-        // manager starts exactly as before.
         let relay_config = std::sync::Arc::clone(&config);
         let relay_docker = handles.docker_backend.clone();
         tokio::spawn(async move {

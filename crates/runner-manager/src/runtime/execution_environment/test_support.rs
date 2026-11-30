@@ -1,5 +1,3 @@
-//! Shared fake-Docker harness for environment tests (issue 739 P1).
-//!
 //! Each fake bakes its log path into the script so parallel tests never
 //! share process-global env. Stateful variants dispatch on `$1` (`ps`,
 //! `inspect`, `volume`, ...) and read canned outputs from temp files, so
@@ -102,8 +100,6 @@ fn write_via_shell(path: &Path, contents: &str) {
     );
 }
 
-/// Simple fake: `ok` (0), `missing` (No such container), `fail`
-/// (permission denied), `hang` (sleep 2). Mirrors `docker_tests` harness.
 pub fn write_simple_fake(dir: &Path, name: &str, log: &Path, mode: &str) -> PathBuf {
     let script = format!(
         "#!/bin/bash\necho \"$@\" >> \"{}\"\nmode=\"{}\"\nif [ \"$mode\" = \"hang\" ]; then\n  sleep 2\n  exit 0\nfi\nif [ \"$mode\" = \"missing\" ]; then\n  echo \"Error: No such container: $3\" >&2\n  exit 1\nfi\nif [ \"$mode\" = \"fail\" ]; then\n  echo \"permission denied\" >&2\n  exit 1\nfi\nexit 0\n",
@@ -143,13 +139,10 @@ pub fn write_hang_fake_with_pid(
     write_executable(dir, name, &script)
 }
 
-/// Inspect JSON for one environment container.
 pub fn inspect_json(status: &str, owner_key: &str, env_id: &str, generation: &str) -> String {
     inspect_json_with_id(status, "abc123", owner_key, env_id, generation)
 }
 
-/// Inspect JSON with an explicit container id so stop tests can prove the
-/// captured id, not the canonical name, is the removal and confirmation target.
 pub fn inspect_json_with_id(
     status: &str,
     container_id: &str,
@@ -167,7 +160,6 @@ pub fn inspect_json_with_id(
     )
 }
 
-/// Inspect JSON including `NetworkSettings.Networks` for service tests.
 pub fn inspect_json_with_networks(
     status: &str,
     owner_key: &str,
@@ -211,8 +203,6 @@ pub fn env_owner(generation: i64) -> runner_protocol::RunnerOwner {
     }
 }
 
-/// Dedicated persistent state root for one test. The caller owns the
-/// `TempDir`, so the root stays alive for the whole test.
 pub fn state_dir(temp: &Path) -> PathBuf {
     temp.join("state")
 }
@@ -241,7 +231,6 @@ pub fn bare_enabled_profile() -> ExecutionEnvironmentProfile {
     }
 }
 
-/// Enabled profile with an explicit, living state root.
 pub fn enabled_profile(state_root: &Path) -> ExecutionEnvironmentProfile {
     ExecutionEnvironmentProfile {
         state_dir: Some(state_root.to_path_buf()),
@@ -249,8 +238,6 @@ pub fn enabled_profile(state_root: &Path) -> ExecutionEnvironmentProfile {
     }
 }
 
-/// Disabled profile that still owns an explicit state root, so a
-/// cleanup-only stop can pass the persistent-root precondition.
 pub fn disabled_profile(state_root: &Path) -> ExecutionEnvironmentProfile {
     ExecutionEnvironmentProfile {
         state_dir: Some(state_root.to_path_buf()),
@@ -270,14 +257,11 @@ pub fn lock_path(state_root: &Path) -> PathBuf {
     state_root.join(env_dir_name()).join("lock")
 }
 
-/// Read the durable barrier, or `None` when it does not exist yet.
 pub fn read_barrier(state_root: &Path) -> Option<serde_json::Value> {
     let raw = std::fs::read_to_string(barrier_path(state_root)).ok()?;
     Some(serde_json::from_str(&raw).expect("barrier json"))
 }
 
-/// Fake that drives a full creation: `volume`/`ps` succeed (empty ps) and
-/// `inspect` reports the requested owner `running`.
 pub fn write_creation_fake(
     dir: &Path,
     name: &str,
@@ -299,9 +283,6 @@ pub fn write_creation_fake(
     write_executable(dir, name, &script)
 }
 
-/// Fake that drives a running-to-stopped stop: `inspect` reports the owner
-/// `running` until `stop` touches the marker, then `exited`; `rm` marks the
-/// container removed so the final id/name confirmation observes absence.
 pub fn write_stop_fake(
     dir: &Path,
     name: &str,

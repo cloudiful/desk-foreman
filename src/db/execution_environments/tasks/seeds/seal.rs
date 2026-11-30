@@ -1,9 +1,6 @@
-//! Sealing one immutable snapshot (issue 753 P2a).
-//!
 //! One owner-scoped transaction. Lock order is the P1 order — environment
 //! `FOR UPDATE`, then task, then binding — never reversed, because task
 //! admission and the legacy guards take the same locks in that order.
-//!
 //! The snapshot is written only for a task that is still the environment's
 //! active admitted intent with no candidate and no dispatched job reference:
 //! `preparing`/`running`/`stopping`/`uncertain`/`released` are all refused, so
@@ -19,7 +16,6 @@ use crate::db::execution_environments::tasks::queries::{
     count_job_references, lock_binding, lock_environment, lock_task,
 };
 
-/// Seal `plan` for `task_id`, or return the existing identical snapshot.
 pub(super) async fn seal(
     pool: &PgPool,
     application_id: i64,
@@ -43,8 +39,6 @@ pub(super) async fn seal(
         .map_err(internal)?
         .ok_or(SeedError::NotFound)?;
 
-    // Only a still-admitted intent with no candidate and no job reference may
-    // receive its input. Anything else could already have a writer.
     if task.state != "admitted" || environment.active_native_task_id != Some(task_id) {
         return Err(SeedError::TaskNotAdmitted);
     }
@@ -67,8 +61,6 @@ pub(super) async fn seal(
         return Err(SeedError::BindingIneligible);
     }
 
-    // An existing snapshot is immutable: an identical seal replays its
-    // descriptor, and any difference is a conflict. It is never overwritten.
     if let Some(existing) = find_seed_header(&mut tx, task_id).await.map_err(internal)? {
         let descriptor = existing.into_descriptor();
         if !descriptor_matches(&descriptor, plan) {
@@ -89,7 +81,6 @@ pub(super) async fn seal(
     .map_err(internal)?;
 
     let Some(inserted) = inserted else {
-        // A racing seal won: re-read and compare rather than raising.
         let winner = find_seed_header(&mut tx, task_id)
             .await
             .map_err(internal)?
@@ -125,14 +116,12 @@ pub(super) async fn seal(
     Ok(descriptor)
 }
 
-/// True when the stored descriptor is exactly the supplied plan's identity.
 fn descriptor_matches(descriptor: &SeedDescriptor, plan: &SeedPlan) -> bool {
     descriptor.manifest_sha256 == plan.manifest_sha256
         && descriptor.file_count == plan.file_count
         && descriptor.total_bytes == plan.total_bytes
 }
 
-/// True when the stored files are exactly the planned files, in order.
 fn files_match(stored: &[SeedFile], planned: &[SeedFile]) -> bool {
     stored.len() == planned.len()
         && stored

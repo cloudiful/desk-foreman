@@ -1,5 +1,3 @@
-//! Authenticated asynchronous execution environment lifecycle (issue 742 P3).
-//!
 //! `provision`, `stop`, `replace` and `status` run as short owner-scoped
 //! transactions: they lock the environment row `FOR UPDATE`, expire overdue
 //! jobs, validate the caller's fences, reconcile persisted evidence, and admit
@@ -22,15 +20,10 @@ pub use replace::{replace_execution_environment, replace_execution_environment_s
 pub use status::execution_environment_status;
 pub use stop::stop_execution_environment;
 
-// Visibility-only: the native-task phase reuses the same lock-held helpers so
-// task admission applies identical blocker and manager-selection rules rather
-// than a second copy that could drift.
 pub(crate) use support::{
     expire_overdue_jobs, find_job_by_id, find_job_by_token, load_jobs, select_manager,
 };
 
-// Visibility-only: native-task admission reuses the exact confirmed-stop rule
-// replacement already applies, so the two can never drift apart.
 pub(crate) use replace::proof_is_confirmed_stop;
 
 pub use types::{

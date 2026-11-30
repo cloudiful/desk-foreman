@@ -4,11 +4,6 @@ use super::trusted_image::{TrustedImageError, validate_pinned_image};
 
 pub(crate) const WORKSPACE_SERVICE_IMAGE_ENV: &str = "RUNNER_WORKSPACE_SERVICE_IMAGE";
 
-/// Read the operator-provided workspace service image.
-///
-/// A missing or blank variable disables the slot. A malformed value is a typed
-/// error; a valid digest-pinned value is returned unchanged. There is no
-/// fallback to the ordinary runner image, a default image, or request input.
 pub(crate) fn workspace_service_image() -> Result<Option<String>, TrustedImageError> {
     let Some(value) = std::env::var_os(WORKSPACE_SERVICE_IMAGE_ENV) else {
         return Ok(None);
@@ -20,7 +15,6 @@ pub(crate) fn workspace_service_image() -> Result<Option<String>, TrustedImageEr
 }
 
 /// Require the trusted pinned image consumed once per scoped operation.
-///
 /// A missing or invalid operator setting refuses; there is no fallback to
 /// the ordinary runner image or to caller input.
 pub(crate) fn require_workspace_service_image() -> anyhow::Result<String> {

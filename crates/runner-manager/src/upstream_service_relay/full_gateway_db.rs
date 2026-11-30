@@ -1,6 +1,3 @@
-//! Isolated per-test database for the full-gateway proof (issue 749 P2d,
-//! `#[cfg(test)]`).
-//!
 //! Split from [`super::full_gateway_support`] so no file exceeds the size
 //! budget. Each test creates its own database from `DF_ENV_TEST_DATABASE_URL`
 //! and drops it afterwards; the shared database is never reset or truncated.
@@ -33,7 +30,6 @@ pub(crate) mod db {
         }
     }
 
-    /// Isolated per-test database with async cleanup.
     pub struct IsolatedDb {
         pub pool: PgPool,
         admin_pool: PgPool,

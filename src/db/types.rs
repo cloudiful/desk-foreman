@@ -404,12 +404,9 @@ pub struct WorkspaceLeaseTakeoverLockRow {
     pub write_lease_owner: Option<String>,
     pub write_lease_acquired_at: Option<DateTime<Utc>>,
     pub write_lease_expires_at: Option<DateTime<Utc>>,
-    /// Database NOW() captured at lock time, in the database's UTC clock.
     pub db_now: DateTime<Utc>,
 }
 
-/// Machine-readable conflict reasons for the takeover endpoint.
-///
 /// `SameOwner` is intentionally unreachable: when `new_owner` already holds
 /// the lease the SQL classifies the request as an idempotent same-owner
 /// renew and returns success with `took_over_foreign = false`. Only the
@@ -425,13 +422,10 @@ pub enum TakeoverConflictReason {
     /// The current lease owner does not match the caller-supplied
     /// `expected_owner`; another writer displaced or refreshed it.
     ExpectedOwnerMismatch,
-    /// The binding is not active (archived, resetting, or deactivated).
     NotActive,
 }
 
 impl TakeoverConflictReason {
-    /// Stable wire-format identifier used in the `reason` field of the
-    /// 409 conflict body. Callers dispatch on this value.
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::NoLease => "no_lease",
@@ -1013,7 +1007,6 @@ mod tests {
 
     #[test]
     fn empty_input_object_deserializes_optional_search_with_default() {
-        // Mirrors `#[serde(default, deserialize_with = ...)]` from a request without the key.
         #[derive(serde::Deserialize)]
         struct Input {
             #[serde(default, deserialize_with = "deserialize_optional_trimmed_nonempty")]
@@ -1032,8 +1025,6 @@ mod tests {
             serde_json::from_value(json!({ "expected_owner": "a", "new_owner": "b" }))
                 .expect("parse");
         assert!(valid.validate().is_ok());
-        // Backward compatibility: omitted `force` defaults to stale-only
-        // behavior.
         assert!(!valid.force);
 
         let blank_expected: super::WorkspaceLeaseTakeoverRequest =

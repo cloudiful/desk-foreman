@@ -1,6 +1,3 @@
-//! Internal application Git gateway discovery and capability minting
-//! (issue 1180 P28).
-//!
 //! Responses never contain an upstream secret or target URL. The capability is
 //! short-lived and scoped to one workspace binding; it is not an application
 //! bearer and cannot be used as one.
@@ -383,23 +380,14 @@ pub(crate) async fn delete_application_git_upstream(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Resolved caller authority for one path binding.
 struct GitBindingAuth {
     binding: WorkspaceBindingResponse,
-    /// Authenticated principal. Personal bindings carry the stored subject;
-    /// resource bindings carry the isolated external user, never the internal
-    /// `__resource__` marker.
     identity_subject: String,
-    /// Subject the row-lock authority compares against. This is the stored
-    /// binding subject so resource bindings keep their internal marker while
-    /// the caller identity stays the real principal.
     authority_subject: String,
     /// Live write lease from the isolated scope, absent for personal bindings.
     lease_owner: Option<String>,
 }
 
-/// Resolve the caller against the addressed binding.
-///
 /// Personal bindings keep the existing stored-subject equality. Resource
 /// bindings use the established scoped-identity precedent so the caller must
 /// present the isolated principal headers and a live write lease, and the
@@ -455,7 +443,6 @@ async fn resolve_git_binding(
 }
 
 /// Reconcile the request's `lease_owner` with the isolated scope lease.
-///
 /// A resource principal must name the same live lease in the body/query as the
 /// authenticated scope; a different value is refused rather than silently
 /// falling back to the scope. Personal bindings keep the existing request value

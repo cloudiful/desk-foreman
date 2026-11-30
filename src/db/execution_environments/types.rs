@@ -1,5 +1,3 @@
-//! Focused types for durable execution environments (issue 737 P1).
-//!
 //! The row is the durable identity for one `(application_id,
 //! external_user_id)` pair. `runtime_kind` stays opaque and agent-neutral:
 //! DF never branches on it. Generation and `state_volume_ref` are
@@ -35,7 +33,6 @@ pub struct ExecutionEnvironment {
     pub workspace_binding_id: Option<i64>,
 }
 
-/// Allowed lifecycle states for the P1 slice.
 pub const EXECUTION_ENVIRONMENT_STATES: [&str; 6] = [
     "absent",
     "starting",
@@ -45,22 +42,14 @@ pub const EXECUTION_ENVIRONMENT_STATES: [&str; 6] = [
     "unreachable",
 ];
 
-/// Initial state for a newly ensured environment.
 pub const EXECUTION_ENVIRONMENT_INITIAL_STATE: &str = "starting";
 
-/// State set by a successful invalidate.
 pub const EXECUTION_ENVIRONMENT_INVALIDATED_STATE: &str = "stopping";
 
-/// True when `state` is one of the checked lifecycle values.
 pub fn execution_state_is_valid(state: &str) -> bool {
     EXECUTION_ENVIRONMENT_STATES.contains(&state)
 }
 
-/// Derive the inert state-volume reference from the environment UUID.
-///
-/// The token is never provisioned in this phase; it is a DF-derived name
-/// of the form `df-env-<uuid-simple>` where `<uuid-simple>` is the
-/// lowercase hyphenless UUID.
 pub fn derive_state_volume_ref(environment_id: &Uuid) -> String {
     format!("df-env-{}", environment_id.to_string().replace('-', ""))
 }

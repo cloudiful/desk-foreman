@@ -1,5 +1,4 @@
 //! Takeover audit records for the internal lease endpoint.
-//!
 //! Extracted from `lease.rs` to keep each file under the 400-line cap.
 //! Covers the committed-takeover success record plus the quiescence-failure
 //! record (no lease change, `resumed: false`, safe-to-retry).
@@ -62,7 +61,6 @@ pub(super) async fn record_takeover_audit(
 }
 
 /// Audit a foreign takeover that failed quiescence.
-///
 /// No lease change was committed, so the payload carries the still-current
 /// lease owner for retry decisions and an explicit `resumed: false` marker:
 /// no caller path may resume the new run after this outcome. Recorded with

@@ -1,18 +1,8 @@
-//! Lock-held query helpers for durable native task persistence (issue 753 P1).
-//!
-//! Split from `tasks.rs` so the orchestration stays readable. Every helper
-//! runs on an already-open transaction: admission locks the environment then
-//! the binding, and holds both until it commits, so no legacy writer can
-//! observe a half-admitted task.
-//!
-//! Static SQL lives under `src/sql/execution_environments/tasks/`.
-
 use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 
 use super::types::{NativeTask, TaskBinding, TaskEnvironment};
 
-/// Lock and read the owner-scoped environment for one task mutation.
 pub(super) async fn lock_environment(
     tx: &mut Transaction<'_, Postgres>,
     application_id: i64,
@@ -28,10 +18,6 @@ pub(super) async fn lock_environment(
     .await?)
 }
 
-/// Lock and read the authorized workspace binding for one task admission.
-///
-/// Locked second, and held to commit: a racing legacy write waits here and
-/// then re-reads the native-active state instead of trusting its snapshot.
 pub(super) async fn lock_binding(
     tx: &mut Transaction<'_, Postgres>,
     workspace_binding_id: i64,
@@ -45,8 +31,6 @@ pub(super) async fn lock_binding(
     .await?)
 }
 
-/// Any active task already holding this binding.
-///
 /// Read after the binding row lock is granted, so a task admitted while we
 /// waited is visible. The partial unique index stays the backstop; this read is
 /// what turns a shared-workspace conflict into a typed refusal instead of a
@@ -64,7 +48,6 @@ pub(super) async fn find_active_task_for_binding(
     Ok(row)
 }
 
-/// One owned task by stable UUID.
 pub(super) async fn find_task(
     tx: &mut Transaction<'_, Postgres>,
     application_id: i64,
@@ -100,10 +83,6 @@ pub(super) async fn lock_task(
     .await?)
 }
 
-/// One owned task by opaque replay token.
-///
-/// Application-scoped: a foreign token is simply absent, so a caller can
-/// never learn that another application's task exists.
 pub(super) async fn find_task_by_token(
     tx: &mut Transaction<'_, Postgres>,
     application_id: i64,
@@ -119,8 +98,6 @@ pub(super) async fn find_task_by_token(
     .await?)
 }
 
-/// Insert one durable task intent. `None` means the id already exists and the
-/// caller must re-read the winner.
 pub(super) async fn insert_task(
     tx: &mut Transaction<'_, Postgres>,
     task: NewNativeTask<'_>,
@@ -141,7 +118,6 @@ pub(super) async fn insert_task(
     .await?)
 }
 
-/// One new task intent to persist.
 pub(super) struct NewNativeTask<'a> {
     pub(super) task_id: Uuid,
     pub(super) operation_token: &'a str,
@@ -153,8 +129,6 @@ pub(super) struct NewNativeTask<'a> {
     pub(super) assigned_manager_id: i64,
 }
 
-/// Point the environment at this task. `false` means another task already owns
-/// it, which the caller reports as a conflict rather than overwriting.
 pub(super) async fn set_environment_active_task(
     tx: &mut Transaction<'_, Postgres>,
     application_id: i64,
@@ -173,7 +147,6 @@ pub(super) async fn set_environment_active_task(
     Ok(affected == 1)
 }
 
-/// Clear the environment's active task pointer, only if it names this task.
 pub(super) async fn clear_environment_active_task(
     tx: &mut Transaction<'_, Postgres>,
     application_id: i64,
@@ -227,7 +200,6 @@ pub(super) async fn mark_voided(
     .await?)
 }
 
-/// Mark a task uncertain when a cancel cannot prove nothing was dispatched.
 pub(super) async fn mark_uncertain(
     tx: &mut Transaction<'_, Postgres>,
     application_id: i64,
@@ -245,7 +217,6 @@ pub(super) async fn mark_uncertain(
     .await?)
 }
 
-/// How many durable jobs reference this task.
 pub(super) async fn count_job_references(
     tx: &mut Transaction<'_, Postgres>,
     task_id: Uuid,

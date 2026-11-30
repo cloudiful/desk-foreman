@@ -1,5 +1,4 @@
 //! Identity-bound ordinary-container quiescence for one workspace binding.
-//!
 //! This source is inert: nothing calls it from ensure yet. It proves positive
 //! absence of every own ordinary container for a binding, refuses rather than
 //! stopping any foreign, private, unknown or unverifiable container, and never
@@ -35,11 +34,6 @@ struct Candidate {
 }
 
 impl DockerRunnerBackend {
-    /// Quiesce with an already-held config snapshot.
-    ///
-    /// The scoped ensure path holds one config read guard for the whole
-    /// operation, so it must pass that snapshot instead of reacquiring the
-    /// backend lock (which could wait behind a queued writer).
     pub(super) async fn quiesce_workspace_binding_owners_with_config(
         &self,
         config: &crate::config::RunnerManagerConfig,

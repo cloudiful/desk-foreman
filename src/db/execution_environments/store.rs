@@ -1,5 +1,3 @@
-//! Persistence for durable execution environments (issue 737 P1).
-//!
 //! `ensure` uses a unique-index-safe insert with `ON CONFLICT DO NOTHING`
 //! so concurrent callers converge on one row. `invalidate` uses an
 //! owner-scoped atomic conditional update so a stale generation never
@@ -16,33 +14,19 @@ use super::types::{
 /// Outcome of an idempotent ensure.
 #[derive(Debug)]
 pub enum EnsureOutcome {
-    /// A new row was inserted.
     Created(ExecutionEnvironment),
-    /// The existing row was returned unchanged.
     Existing(ExecutionEnvironment),
-    /// The existing row uses a different `runtime_kind`; no mutation ran.
     RuntimeConflict { current: ExecutionEnvironment },
 }
 
-/// Outcome of an owner-scoped invalidate.
 #[derive(Debug)]
 pub enum InvalidateOutcome {
-    /// Generation bumped and state set to `stopping`.
     Invalidated(ExecutionEnvironment),
-    /// Row exists but generation mismatched; no mutation ran.
     Stale { current: ExecutionEnvironment },
-    /// No row for this application and environment id.
     NotFound,
-    /// An active native task owns the environment.
     NativeTaskActive,
 }
 
-/// The initial persisted state for one ensure identity.
-///
-/// An unscoped row keeps the ordinary `starting` state. A scoped row starts
-/// `absent` so the ordinary lifecycle preflight can pass before the authorized
-/// provision creates the container. This chooses a state; it never repairs an
-/// existing row or weakens a lifecycle guard.
 pub(super) fn initial_state_for_scope(workspace_binding_id: Option<i64>) -> &'static str {
     if workspace_binding_id.is_some() {
         "absent"
@@ -52,11 +36,6 @@ pub(super) fn initial_state_for_scope(workspace_binding_id: Option<i64>) -> &'st
 }
 
 /// Idempotent ensure for one `(application_id, external_user_id)` pair.
-///
-/// Trims the opaque inputs, inserts a fresh UUID identity with a derived
-/// `df-env-<uuid-simple>` reference, and on conflict returns the existing
-/// row unchanged. A `runtime_kind` mismatch returns `RuntimeConflict`
-/// without mutating.
 pub async fn ensure_execution_environment(
     pool: &PgPool,
     application_id: i64,
@@ -68,11 +47,6 @@ pub async fn ensure_execution_environment(
 }
 
 /// Idempotent ensure for one `(application_id, external_user_id, workspace_binding_id)` identity.
-///
-/// A `None` scope keeps the unscoped identity and the ordinary initial state;
-/// a positive scope converges only on the same binding and starts `absent` so
-/// ordinary preflight and authorized provision can proceed. The stored scope
-/// is never repaired or updated here.
 pub async fn ensure_execution_environment_scoped(
     pool: &PgPool,
     application_id: i64,
@@ -129,7 +103,6 @@ pub async fn ensure_execution_environment_scoped(
     Ok(EnsureOutcome::Existing(current))
 }
 
-/// Owner-scoped lookup by durable identity.
 pub async fn find_execution_environment(
     pool: &PgPool,
     application_id: i64,
@@ -146,7 +119,6 @@ pub async fn find_execution_environment(
     .map_err(Into::into)
 }
 
-/// Owner-scoped lookup by `(application_id, external_user_id)`.
 pub async fn find_execution_environment_by_identity(
     pool: &PgPool,
     application_id: i64,
@@ -165,11 +137,6 @@ pub async fn find_execution_environment_by_identity(
 }
 
 /// Atomic owner-scoped invalidate.
-///
-/// Bumps `generation` and sets `state = 'stopping'` only when the stored
-/// generation equals `expected_generation`. A mismatch leaves the row
-/// unchanged and returns `Stale`; an unknown or foreign id returns
-/// `NotFound` without mutation.
 pub async fn invalidate_execution_environment(
     pool: &PgPool,
     application_id: i64,

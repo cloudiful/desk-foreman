@@ -1,5 +1,3 @@
-//! Native Git Smart HTTP gateway (issue 1180 P28).
-//!
 //! Public routes proxy only four fixed Smart HTTP shapes to the admin-configured
 //! upstream. Upstream credentials are read inside the request path; callers
 //! authenticate with a short-lived workspace-scoped capability instead.

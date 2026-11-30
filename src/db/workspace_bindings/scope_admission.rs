@@ -1,5 +1,3 @@
-//! Pure workspace-scope authority checks (issue 1180 P6).
-//!
 //! Two consumers will share these: the scoped provision/admission path must
 //! validate a locked, fresh binding row against the authenticated identity and
 //! its explicit lease, and session observation must recognise only owners that
@@ -8,8 +6,6 @@
 
 use crate::db::types::WorkspaceBindingResponse;
 
-/// Validate a fresh, locked binding row against the authenticated scope.
-///
 /// Checks run in a fixed order so a caller cannot learn a later fact from an
 /// earlier refusal: application ownership, authenticated binding identity,
 /// resource ownership, active lifecycle/archive state, explicit lease, then the
@@ -47,10 +43,6 @@ pub(crate) fn validate_scope_binding(
     crate::actor::check_write_lease(binding, Some(lease_owner))
 }
 
-/// True when an execution owner is bound to the expected workspace binding.
-///
-/// Only the two binding-carrying owner variants match; personal and
-/// environment owners never do. A nonpositive binding id never matches.
 #[cfg(test)]
 pub(crate) fn session_owner_matches_scope(
     owner: &runner_protocol::RunnerOwner,

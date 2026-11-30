@@ -1,5 +1,3 @@
-//! Command/argv builder tests (issue 749 P1, `#[cfg(test)]`).
-//!
 //! Proves the hardened run argv carries the trusted command verbatim as
 //! the container `CMD`, runs in the explicit state workdir, and keeps the
 //! existing hardening, mount, and no-port guarantees.
@@ -270,8 +268,6 @@ mod argv_cases {
         assert!(!argv.iter().any(|a| a == "rm"));
     }
 
-    /// The same hardening guarantees, asserted on the argv a real ensure
-    /// emits through the fake CLI rather than on the pure builder.
     #[tokio::test]
     async fn emitted_creation_argv_is_hardened_and_volume_survives() {
         use runner_protocol::EnsureExecutionEnvironmentRequest;
@@ -283,8 +279,6 @@ mod argv_cases {
         let container_name = owner.container_name();
         let log = temp.path().join("create.log");
         std::fs::write(&log, "").expect("seed log");
-        // Empty `ps` means no pre-existing container, so the single
-        // post-create inspect must report running.
         let running_json = temp.path().join("running.json");
         std::fs::write(
             &running_json,

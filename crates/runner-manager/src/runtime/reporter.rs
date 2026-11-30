@@ -53,8 +53,6 @@ impl RunnerLifecycleReporter {
         self.enqueue(Envelope { event, ack: None });
     }
 
-    /// Report one lifecycle event and wait until the control plane confirms it
-    /// with an HTTP 2xx. Enqueue and acknowledgement share one absolute budget.
     pub async fn report_and_wait(&self, event: RunnerLifecycleEvent) -> anyhow::Result<()> {
         #[cfg(test)]
         if self.noop {

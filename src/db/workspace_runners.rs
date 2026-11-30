@@ -242,8 +242,6 @@ pub async fn list_workspace_runners(
     })
 }
 
-// Cross-domain aggregate subqueries are clearer and safer as one static SQL
-// statement than as a composition of the entity builders.
 pub async fn operations_summary(
     pool: &PgPool,
 ) -> anyhow::Result<(i64, i64, i64, i64, i64, i64, i64)> {

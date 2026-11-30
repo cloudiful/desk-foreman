@@ -1,5 +1,3 @@
-//! Agent-hop HTTP tests (issue 749 P2c, `#[cfg(test)]`).
-//!
 //! Loopback agent, real credential token, real cancel registry. The
 //! loopback target is injected by constructing the admitted struct in the
 //! test: the production path still derives its target only from inspected
@@ -39,7 +37,6 @@ mod http_cases {
         )
     }
 
-    /// Minimal base64 encoder for the expected `Authorization` value.
     fn base64_encode(input: &[u8]) -> String {
         const ALPHABET: &[u8; 64] =
             b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -72,8 +69,6 @@ mod http_cases {
         _task: tokio::task::JoinHandle<()>,
     }
 
-    /// Serve one scripted reply: head line, headers, then body slices with
-    /// a pause between the first two so streaming is observable.
     async fn scripted_agent(header_lines: Vec<String>, body: Vec<Vec<u8>>) -> Agent {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
@@ -228,8 +223,6 @@ mod http_cases {
         );
     }
 
-    /// Independent reviewer regression probe (issue 749 final round 3).
-    ///
     /// `target.rs` accepts a unique-local IPv6 address on the trusted network
     /// as a valid agent target, so the hop must actually be able to dial it.
     /// The URL is built by interpolating the address into `http://{ip}:{port}`,
@@ -238,7 +231,6 @@ mod http_cases {
     async fn an_ipv6_agent_target_is_dialable() {
         let listener = match tokio::net::TcpListener::bind("[::1]:0").await {
             Ok(listener) => listener,
-            // No IPv6 loopback on this host: nothing to prove.
             Err(_) => return,
         };
         let port = listener.local_addr().expect("addr").port();

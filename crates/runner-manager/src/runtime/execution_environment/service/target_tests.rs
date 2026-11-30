@@ -1,5 +1,3 @@
-//! Private-address derivation tests (issue 749 P2c, `#[cfg(test)]`).
-//!
 //! Pure JSON in, address or refusal out. No Docker, no network: what these
 //! prove is that only a private address on exactly the trusted network is
 //! ever dialed, and that every other shape fails closed.

@@ -1,10 +1,3 @@
-//! Streaming one relayed response back to the caller (issue 749 P2b).
-//!
-//! The response is streamed, never accumulated: each agent chunk becomes one
-//! body slice as it arrives, so a long-lived stream such as server-sent
-//! events reaches the caller while the agent is still producing it, and a
-//! caller that stops reading applies backpressure rather than filling memory.
-//!
 //! Only three response headers are copied back. A `Set-Cookie`, a `Location`
 //! or anything else that could redirect or re-authenticate the caller is
 //! dropped here, so a relayed response can never navigate the caller off the
@@ -26,14 +19,12 @@ use crate::{
 
 use super::bounds::{MAX_SERVICE_HEADER_VALUE_BYTES, parse_header_entry};
 
-/// Response headers that may cross the relay back to the caller.
 const PERMITTED_RESPONSE_HEADERS: [(&str, &str); 3] = [
     ("content-type", "content-type"),
     ("cache-control", "cache-control"),
     ("retry-after", "retry-after"),
 ];
 
-/// Cursor state for the response body stream.
 struct ResponseCursor {
     call: RelayCall,
     events: mpsc::Receiver<InboundEvent>,
@@ -41,10 +32,6 @@ struct ResponseCursor {
     done: bool,
 }
 
-/// Await the response head and stream the rest of the body.
-///
-/// Nothing is returned before a head exists: a stream that fails first is a
-/// relay failure, reported as one, never as an empty success.
 pub async fn relay_response(
     call: RelayCall,
     mut events: mpsc::Receiver<InboundEvent>,
@@ -102,8 +89,6 @@ pub async fn relay_response(
                 event = cursor.events.recv() => {
                     match event {
                         Some(InboundEvent::Data(bytes)) => Some((Ok(bytes), cursor)),
-                        // A second head cannot replace the status the caller
-                        // already acted on.
                         Some(InboundEvent::ResponseHead(_)) => {
                             cursor.done = true;
                             cursor.call.cancel();
@@ -126,13 +111,6 @@ pub async fn relay_response(
         .map_err(|error| AppError::internal(anyhow::Error::new(error)))
 }
 
-/// Copy back only the permitted response headers.
-///
-/// Entries arrive as `name: value`; a bare name carries no value and is
-/// dropped rather than emitted empty, because fabricating a header is worse
-/// than omitting one. Names are matched case-insensitively against a fixed
-/// list, so an agent cannot smuggle `set-cookie`, `location`, or an
-/// authorization header back to the caller by changing its spelling.
 fn permitted_response_headers(head: &ResponseHeadFrame) -> Vec<(HeaderName, HeaderValue)> {
     let mut permitted = Vec::new();
     for declared in &head.allowed_headers {
@@ -162,8 +140,6 @@ fn permitted_response_headers(head: &ResponseHeadFrame) -> Vec<(HeaderName, Head
 }
 
 /// Map a relay refusal that arrived before any response head.
-///
-/// No agent diagnostic text is echoed: only the fixed code travels.
 fn refuse_before_head(code: Option<RelayErrorCode>) -> AppError {
     match code {
         Some(RelayErrorCode::NotFound) => AppError::not_found("agent service resource not found"),
@@ -178,7 +154,6 @@ fn refuse_before_head(code: Option<RelayErrorCode>) -> AppError {
     }
 }
 
-/// Body-stream failure. Carries the fixed relay code and nothing else.
 fn stream_failure(code: RelayErrorCode) -> io::Error {
     io::Error::other(format!("relay stream ended: {}", code.as_relay_code()))
 }

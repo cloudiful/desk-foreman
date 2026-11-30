@@ -1,5 +1,3 @@
-//! Ensure-path fake-Docker tests (issue 739 P1, `#[cfg(test)]`).
-//!
 //! Proves disabled fail-closed, same-generation idempotence, old/unknown
 //! refusal without deletion, malformed rejection, stable volumes,
 //! hardening argv, env-level serialization, legacy stability, and
@@ -340,9 +338,6 @@ mod ensure_cases {
             !logged.contains(" rm"),
             "must never delete to force ensure, got: {logged}"
         );
-        // An old native writer still holds state: it blocks the new
-        // generation until an explicit owner-verified stop, and its state
-        // directory is never probed as the new owner's.
         assert!(
             !logged.lines().any(|l| l.starts_with("exec ")),
             "the blocking old writer must not be probed, got: {logged}"
@@ -559,7 +554,6 @@ mod ensure_cases {
             );
         }
 
-        // Stop keeps working on the very same unlaunchable profile.
         let unlaunchable = ExecutionEnvironmentProfile {
             command: TrustedCommand::Unset,
             state_workdir: TrustedStateWorkdir::Unset,

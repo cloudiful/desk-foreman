@@ -1,5 +1,3 @@
-//! Wire shapes for durable native-task preparation (issue 753 P2b).
-//!
 //! A schedule request carries only the caller's generation fence and an opaque
 //! operation token: the task, its binding, its manager and its seed are all
 //! derived from stored state, so a caller can never name a host path, a

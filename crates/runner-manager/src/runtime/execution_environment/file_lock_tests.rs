@@ -1,5 +1,3 @@
-//! Filesystem reservation unit tests (issue 742 P1, `#[cfg(test)]`).
-//!
 //! Proves `create_new` exclusivity, holder-token-protected release, and
 //! fail-closed behavior on existing or crash-held reservations. No Docker
 //! and no live daemon.
@@ -51,7 +49,6 @@ mod file_lock_cases {
         let guard =
             EnvFileLock::acquire(&path, "manager=ours;pid=1;nonce=1".to_string()).expect("acquire");
 
-        // Simulate another identity taking over the path.
         std::fs::write(&path, "manager=foreign;pid=2;nonce=2").expect("overwrite token");
         let error = guard
             .release()

@@ -60,7 +60,6 @@ async fn execute(
         "{}/api/internal/runner-managers/{manager_id}/environment-jobs/{job_id}/task-export",
         base_url.trim_end_matches('/'),
     );
-    // One immutable body and one send: no retry or recapture after any response.
     let response = client
         .post(url)
         .bearer_auth(token)

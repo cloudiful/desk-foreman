@@ -1,16 +1,8 @@
-//! Declared request-body length (issue 749 P2b).
-//!
-//! Split from [`super::bounds`] so the whole rule set stays readable. The
-//! length is required rather than inferred: a relay cannot promise a
-//! byte-exact body to the agent side without it, and inferring from a
-//! chunked body would mean guessing how many bytes will arrive.
-
 use axum::http::{HeaderMap, header};
 
 use super::BoundsRefusal;
 
 /// The exact request body length, bounded before anything is opened.
-///
 /// The three failures are kept apart on purpose. A missing, unparseable or
 /// non-numeric `Content-Length` is a malformed request (400), while a
 /// well-formed length that exceeds the relay bound is a body the relay

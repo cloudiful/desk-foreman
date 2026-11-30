@@ -1,11 +1,8 @@
-//! Process-group termination for shell sessions.
-//!
 //! Takeover quiescence requires that cancelling a session actually stops
 //! old-owner writes, not just that the runner map is empty. Killing only
 //! the direct `bash` child leaves its grandchildren alive (reparented to
 //! init), so a `sleep & wait` or background writer keeps running and can
 //! still write the workspace after the lease transferred.
-//!
 //! Containment: non-PTY shells are spawned in a fresh process group via
 //! `Command::process_group(0)` (see `shell_spawn::build_command`), so the
 //! child's PID equals its PGID. PTY shells are already session leaders via
@@ -13,7 +10,6 @@
 //! holds. Termination therefore signals the whole group with
 //! `/bin/kill -KILL -- -<pgid>` (the host `kill` binary, not the `dash`
 //! builtin which rejects negative PIDs) and then reaps the direct child.
-//!
 //! Tokio semantics (verified against tokio 1.53.1
 //! `src/process/mod.rs`): `Child::kill().await` is `start_kill()` (SIGKILL
 //! to the direct child only) followed by `wait()` (reap). `start_kill()`
@@ -21,7 +17,6 @@
 //! Neither touches grandchildren, hence the explicit group kill first.
 //! We use `start_kill()` plus a bounded `wait()` so a stuck child cannot
 //! block takeover indefinitely; `kill().await` would wait unbounded.
-//!
 //! Docker coverage: for the docker backend the local child is the
 //! `docker exec -i` CLI. Killing its process group stops the CLI but does
 //! NOT stop the exec'd shell inside the container (server-side), so the
@@ -42,14 +37,6 @@ pub const SESSION_TERMINATE_WAIT: Duration = Duration::from_secs(5);
 /// Timeout for the helper `kill` invocation itself.
 const GROUP_KILL_TIMEOUT: Duration = Duration::from_secs(5);
 
-/// Put a non-PTY command in its own process group and arm kill-on-drop.
-///
-/// `process_group(0)` makes the child's PID its PGID (`setpgid(0, 0)` in
-/// the child before exec). Callers can then use the child's `id()` as the
-/// group id for `kill_process_group`. `kill_on_drop(true)` is a second
-/// layer: if the `Child` handle is dropped without an explicit wait, the
-/// runtime sends SIGKILL to the direct child (still not the group; the
-/// group kill in `terminate_child` remains required).
 pub fn configure_process_group(cmd: &mut tokio::process::Command) {
     #[cfg(unix)]
     {
@@ -58,8 +45,6 @@ pub fn configure_process_group(cmd: &mut tokio::process::Command) {
     cmd.kill_on_drop(true);
 }
 
-/// Signal the whole process group with SIGKILL.
-///
 /// Best-effort: an already-dead group (`kill` exit 1 / ESRCH) is success.
 /// Uses the host `/bin/kill` binary because `sh` on this host is `dash`
 /// whose builtin rejects negative PIDs (`Illegal number`). Falls back to
@@ -87,8 +72,6 @@ pub async fn kill_process_group(pgid: u32) -> anyhow::Result<()> {
             Ok(()) => return Ok(()),
             Err(error) => {
                 let message = format!("{error:#}");
-                // Binary missing: try next candidate. Anything else (e.g.
-                // group already gone, treated as Ok inside) propagates.
                 if message.contains("No such file")
                     || message.contains("not found")
                     || message.contains("failed to spawn kill")
@@ -100,7 +83,6 @@ pub async fn kill_process_group(pgid: u32) -> anyhow::Result<()> {
             }
         }
     }
-    // Last resort: bash builtin supports `kill -KILL -- -<pgid>`.
     match run_bash_kill(&target).await {
         Ok(()) => Ok(()),
         Err(error) => Err(last_error.unwrap_or(error)),
@@ -154,10 +136,6 @@ pub async fn terminate_child_with_timeout(
         .try_wait()
         .context("failed to poll child status")?
         .is_some();
-    // Group kill always when the group identity is known, even when the
-    // parent already exited: orphans keep the PGID after reparenting.
-    // Best-effort: log-and-continue; the direct kill below remains
-    // authoritative for the child's own liveness when still running.
     let pgid = stored_pgid.or_else(|| child.id());
     if let Some(pgid) = pgid
         && let Err(error) = kill_process_group(pgid).await
@@ -167,13 +145,9 @@ pub async fn terminate_child_with_timeout(
     if exited {
         return Ok(());
     }
-    // `start_kill` is SIGKILL to the direct child only (no reap). ESRCH
-    // here means the group kill already reaped-or-killed it; re-check.
     match child.start_kill() {
         Ok(()) => {}
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            // Already gone between try_wait and kill.
-        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(error) => return Err(error).context("failed to SIGKILL session child"),
     }
     match timeout(wait_timeout, child.wait()).await {
@@ -185,8 +159,6 @@ pub async fn terminate_child_with_timeout(
     }
 }
 
-/// Best-effort group kill for a naturally-exited parent.
-///
 /// Used on the exec/write_stdin success-with-exit path before the map entry
 /// is removed: the parent already reaped, but orphans in the stored PGID
 /// may still run. Failures are returned so the caller can retain instead

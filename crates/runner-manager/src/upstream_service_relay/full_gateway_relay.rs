@@ -1,15 +1,9 @@
-//! Whole-wire gateway proof (issue 749 P2d, `#[cfg(test)]`).
-//!
 //! Real DF gateway plus the authenticated manager dispatcher plus the real
 //! manager drive with scoped loopback execution: what this proves is
 //! attributed multiplexing across both endpoints — an SSE stream stays open
 //! while a binary POST completes, bodies interleave byte-exact, a cancel
 //! kills only its stream, and refusals attribute by identifier. The loopback
 //! agent uses a real stored credential; Docker admission is not claimed.
-//!
-//! PG-gated by design: every case is `#[ignore]` and the mandatory phase
-//! gate runs them explicitly with a task-owned `DF_ENV_TEST_DATABASE_URL`.
-//! They fail without the URL instead of silently passing.
 
 #[cfg(test)]
 mod full_gateway_tests {
@@ -66,8 +60,6 @@ mod full_gateway_tests {
                 ENV_NAME.to_string(),
                 ServiceCancelRegistry::new(),
             ));
-            // Authenticated manager tunnel with the v2 subprotocol, driven
-            // by the real dispatcher through the real router.
             let ws_url = format!(
                 "{}/api/internal/runner-manager/service-relay",
                 df_base.replacen("http://", "ws://", 1)
@@ -95,7 +87,6 @@ mod full_gateway_tests {
                 axum::http::StatusCode::SWITCHING_PROTOCOLS
             );
             let manager = tokio::spawn(conn::drive(Arc::clone(&exec), ws));
-            // Brief settle so the tunnel is admitted before gateway traffic.
             tokio::time::sleep(Duration::from_millis(200)).await;
             Self {
                 db,
@@ -161,8 +152,6 @@ mod full_gateway_tests {
     #[ignore = "requires isolatedPG; mandatory named gate"]
     async fn sse_stays_open_while_a_binary_post_completes() {
         let rig = GatewayRig::start().await;
-        // Start the slow SSE first (owned request so the task is 'static),
-        // then the fast binary while it is open.
         let client = rig.client.clone();
         let sse_url = rig.service_url("v1/sse");
         let app_token = rig.app_token.clone();
@@ -192,7 +181,6 @@ mod full_gateway_tests {
             .await
             .expect("SSE must still complete")
             .expect("join");
-        // The binary finished well before the SSE's second chunk delay.
         assert!(binary_elapsed < Duration::from_secs(10));
         assert_eq!(sse_status, 200);
         assert_eq!(sse_body, b"data: one\n\ndata: two\n\n");
@@ -249,20 +237,16 @@ mod full_gateway_tests {
             let body = response.bytes().await.expect("body").to_vec();
             (status, body)
         });
-        // Let the SSE reach the agent before abandoning it.
         tokio::time::sleep(Duration::from_millis(300)).await;
         sse_task.abort();
         let (status, body) = rig.gateway_post("v1/echo", b"{\"ok\":true}".to_vec()).await;
         assert_eq!(status, 200);
         assert_eq!(body, b"{\"ok\":true}");
-        // An agent 404 attributes to its own stream as DF 404, not 200 and
-        // not another stream's body.
         let (missing_status, _) = rig.gateway_post("v1/missing", b"{}".to_vec()).await;
         assert_eq!(missing_status, 404);
         rig.teardown().await;
     }
 
-    /// Compile-time proof the gate message never drifts from the contract.
     #[test]
     fn the_gate_message_is_the_contract() {
         assert_eq!(IGNORE, "requires isolatedPG; mandatory named gate");

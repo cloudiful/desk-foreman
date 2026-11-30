@@ -1,6 +1,3 @@
-//! Host-identity and filesystem-guard tests (issue 749 P2a repair,
-//! `#[cfg(test)]`).
-//!
 //! Covers the effective-uid reader (including its failure modes), the
 //! directory-chain rules, and the handle-based credential validation. No
 //! privileged operations: ownership differences are simulated through the
@@ -45,8 +42,6 @@ mod guard_cases {
             .mode()
             & 0o777
     }
-
-    // ---- effective uid reader ----
 
     #[test]
     fn effective_uid_is_the_second_field_not_the_real_uid() {
@@ -108,8 +103,6 @@ mod guard_cases {
             "a file owned by another user must not be accepted"
         );
     }
-
-    // ---- directory chain ----
 
     #[test]
     fn a_prepared_directory_is_owner_only() {
@@ -176,8 +169,6 @@ mod guard_cases {
         assert!(error.to_string().contains("accessible"), "got: {error}");
     }
 
-    // ---- handle-based validation ----
-
     #[test]
     fn a_credential_is_validated_from_the_open_handle_not_the_path() {
         let temp = temp();
@@ -186,8 +177,6 @@ mod guard_cases {
         fs::set_permissions(&path, fs::Permissions::from_mode(CREDENTIAL_MODE)).expect("mode");
 
         let file = fs::File::open(&path).expect("open");
-        // Swap the path out from under the caller after it was opened; the
-        // handle still refers to the original, validated file.
         fs::rename(&path, temp.path().join("moved.env")).expect("move");
         fs::write(&path, format!("{ENV_NAME}=attacker\n")).expect("replace");
         fs::set_permissions(&path, fs::Permissions::from_mode(CREDENTIAL_MODE)).expect("mode");

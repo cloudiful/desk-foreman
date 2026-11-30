@@ -1,13 +1,7 @@
-//! Workspace-scope guard for every workspace writer and lifecycle transition
-//! (issue 1180 P2).
-//!
 //! A durable workspace-scoped execution environment and a legacy workspace
 //! writer may never overlap: both would write the same workspace with no shared
 //! fence. This is the one place that knows how to detect that overlap, so every
 //! legacy path calls it instead of re-deriving the rule.
-//!
-//! The contract callers must honour:
-//!
 //! - the binding row lock must already be held in the caller's open
 //!   transaction;
 //! - the check must be read **after** that lock was granted, inside that same
@@ -15,7 +9,6 @@
 //!   anchored while we waited;
 //! - a conflict is reported as the existing busy/conflict shape, never as an
 //!   error that names the environment, its binding or its state.
-//!
 //! A returned `Some(environment_id)` means a scoped environment owns this
 //! workspace. The caller refuses; it never clears, releases or otherwise
 //! touches the anchor.
@@ -23,11 +16,8 @@
 use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 
-/// Shared guard SQL. Re-read under the caller's held binding lock.
 const GUARD_SQL: &str = include_str!("../../sql/workspace_scope_workspace_guard.sql");
 
-/// True while a workspace-scoped environment still owns this binding.
-///
 /// Must run inside the caller's transaction, after its binding row lock. The
 /// returned id is for logging only: it is never returned to a transport
 /// caller, because it would confirm the existence of another tenant's
@@ -79,7 +69,6 @@ mod tests {
         );
     }
 
-    /// The executable statement, without the comments that explain it.
     fn guard_body() -> String {
         GUARD_SQL
             .lines()

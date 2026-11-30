@@ -1,5 +1,3 @@
-//! Per-tunnel stream tables (issue 749 P2d).
-//!
 //! Extracted from [`super::dispatch`] so neither file exceeds the size
 //! budget. Holds only the assembling/serving maps and the bounded
 //! recently-closed set with its exact accounting; routing decisions stay in
@@ -15,8 +13,6 @@ use super::streams::StreamSlot;
 /// delayed frames. Bounded so memory never grows with connection lifetime.
 const CLOSED_CAPACITY: usize = 128;
 
-/// Streams in flight on one tunnel.
-///
 /// Assembling bodies and serving responses both multiplex by identifier,
 /// bounded only by the fixed quotas. Every removal path also releases its
 /// quota slot and remembers the identifier in the bounded closed set, so no

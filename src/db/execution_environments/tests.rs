@@ -1,5 +1,3 @@
-//! Unit tests for durable execution environment helpers (no live DB).
-//!
 //! Covers the pure invariants: state allowlist, volume-ref derivation,
 //! and opaque-input validation. Database concurrency and tenant fencing
 //! are covered by `tests/execution_environments.rs` against an isolated

@@ -1,6 +1,3 @@
-//! Internal application schemas for native Git gateway discovery and upstream
-//! management (issue 1180 P28/P29A).
-
 use std::borrow::Cow;
 
 use chrono::{DateTime, Utc};

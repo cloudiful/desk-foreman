@@ -169,10 +169,6 @@ impl DockerRunnerBackend {
             if !manager_owned && !legacy_owned {
                 continue;
             }
-            // A recognized ordinary owner whose inspected mount is missing,
-            // the host base itself, outside it, or not a normal strict child is
-            // incompatible: leave it untouched for operator-reviewed cleanup
-            // instead of stopping or removing it.
             let ordinary_owner = metadata
                 .owner_key
                 .as_deref()

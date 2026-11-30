@@ -1,5 +1,4 @@
 //! Bounded cancellable response-body streaming (issue 749 P2c).
-//!
 //! Split from [`super::http`]: one chunk at a time, never a buffered whole
 //! response, with the stream bound, the deadline, and the sticky cancel all
 //! enforced per poll.

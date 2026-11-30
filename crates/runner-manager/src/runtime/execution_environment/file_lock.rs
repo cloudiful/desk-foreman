@@ -1,5 +1,3 @@
-//! Per-environment filesystem lock (issue 742 P1).
-//!
 //! One `create_new` reservation file per environment with an explicit holder
 //! token. An existing or crash-held lock fails closed instead of being
 //! stolen: there is no stale-PID cleanup and no `Drop`-based removal, so a
@@ -14,7 +12,6 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 static HOLDER_COUNTER: AtomicU64 = AtomicU64::new(0);
 
-/// Exclusive reservation for one environment's state directory.
 #[derive(Debug)]
 pub(crate) struct EnvFileLock {
     path: PathBuf,
@@ -22,7 +19,6 @@ pub(crate) struct EnvFileLock {
 }
 
 impl EnvFileLock {
-    /// Reserve the lock, failing closed when any reservation already exists.
     pub(crate) fn acquire(path: &Path, holder: String) -> anyhow::Result<Self> {
         let mut file = OpenOptions::new()
             .write(true)
@@ -56,7 +52,6 @@ impl EnvFileLock {
         })
     }
 
-    /// Remove the reservation only when this holder still owns it.
     pub(crate) fn release(&self) -> anyhow::Result<()> {
         let mut contents = String::new();
         File::open(&self.path)

@@ -1,5 +1,3 @@
-//! Shared environment-container inspection and owner guard (issue 740 P1).
-//!
 //! `ensure_owner_matches` is the single owner/environment/generation
 //! verification used by ensure reuse and post-create/post-start checks and
 //! by stop preflight and final inspection. Inspection is bounded by the
@@ -74,8 +72,6 @@ pub(crate) fn ensure_owner_matches(
     }
 }
 
-/// Require the exact manager, owner and native-task labels before a task
-/// candidate is reused or stopped.
 pub(crate) fn ensure_native_task_labels_match(
     info: &EnvContainerInfo,
     owner: &RunnerOwner,
@@ -106,9 +102,6 @@ pub(crate) fn ensure_native_task_labels_match(
     Ok(())
 }
 
-/// Require the native identity, exact launch mounts and non-root process
-/// configuration before acknowledging or reusing a start.
-///
 /// The working directory and the single task bind must both equal the
 /// directory derived for the requested task's workspace binding, so a
 /// container created against another binding, against a previous shared-root
@@ -176,9 +169,6 @@ pub(crate) fn ensure_native_task_container_matches(
     Ok(())
 }
 
-/// Validate only the two durable mounts required to identify a native stop
-/// candidate, independent of the current launch profile.
-///
 /// The expected checkout directory comes from the candidate's own binding
 /// label, which every caller has already pinned to the requested task through
 /// `ensure_native_task_labels_match` immediately before this check. A missing
@@ -220,7 +210,6 @@ pub(crate) fn ensure_native_task_stop_mounts_match(
     Ok(())
 }
 
-/// Full identity of one scoped private-service container.
 pub(crate) struct ScopedEnvironmentExpectation<'a> {
     pub(crate) image: &'a str,
     pub(crate) user_spec: &'a str,
@@ -231,13 +220,6 @@ pub(crate) struct ScopedEnvironmentExpectation<'a> {
     pub(crate) workspace_mount_target: &'a str,
 }
 
-/// Validate the exact managed, owned, scoped service identity and mounts.
-///
-/// Unlike the ordinary environment guard, a scoped helper must prove its
-/// private-service profile: exact image, non-root user, configured working
-/// directory, exactly one RW workspace bind and one RW state volume, no
-/// published ports, no privilege, and no unknown mounts (one private `/tmp`
-/// tmpfs is allowed and may be absent from Docker's mount list).
 pub(crate) fn ensure_scoped_environment_matches(
     info: &EnvContainerInfo,
     owner: &RunnerOwner,

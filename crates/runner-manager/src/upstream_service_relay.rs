@@ -1,11 +1,3 @@
-//! Reverse relay tunnel to the control plane (issue 749 P2c).
-//!
-//! Thin entry: one manager holds one authenticated WebSocket to the control
-//! plane for the lifetime of its connectivity, beside the existing upstream
-//! pull worker. The connection itself lives in [`conn`]; streams live in
-//! [`streams`]. Without a configured control-plane URL the relay stays
-//! disabled and startup is unaffected.
-//!
 //! Reconnects use bounded backoff and redacted logs: a failure names the
 //! reason, never the bearer and never the full URL query (there is none).
 
@@ -43,15 +35,9 @@ use crate::config::SharedRunnerManagerConfig;
 use crate::runtime::DockerRunnerBackend;
 use crate::runtime::execution_environment::ExecutionEnvironmentProfile;
 
-/// Base backoff between reconnect attempts; doubles to [`MAX_BACKOFF`].
 const BASE_BACKOFF: Duration = Duration::from_secs(1);
-/// Longest wait between reconnect attempts.
 const MAX_BACKOFF: Duration = Duration::from_secs(30);
 
-/// Hold the reverse tunnel open, reconnecting across failures.
-///
-/// Returns only when the control-plane URL is removed from the config.
-/// A missing URL disables the relay without failing startup.
 pub async fn run(
     config: SharedRunnerManagerConfig,
     docker: Option<Arc<DockerRunnerBackend>>,
@@ -83,7 +69,6 @@ pub async fn run(
     }
 }
 
-/// Connect once and drive the tunnel until it ends.
 async fn drive_once(
     control_plane_url: &str,
     token: &str,
@@ -125,8 +110,6 @@ async fn drive_once(
     Ok(())
 }
 
-/// Map the configured control-plane URL onto the relay tunnel URL.
-///
 /// `http` becomes `ws` and `https` becomes `wss`; anything else is refused
 /// rather than guessed, because dialing the wrong scheme would send the
 /// manager bearer somewhere unexpected.

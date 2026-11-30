@@ -47,8 +47,6 @@ pub(crate) fn build_app(state: RunnerManagerState) -> Router {
 
 pub(crate) struct RunnerServiceHandles {
     pub(crate) service: Arc<dyn RunnerService>,
-    /// The same backend instance the service drives, retained so the pull
-    /// dispatcher can reach `prepare_native_task` without a second backend.
     pub(crate) backend: Arc<dyn RunnerBackend>,
     pub(crate) docker_backend: Option<Arc<DockerRunnerBackend>>,
 }

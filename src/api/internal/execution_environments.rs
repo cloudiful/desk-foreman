@@ -1,10 +1,3 @@
-//! Durable execution environment endpoints (issues 737/742 P3).
-//!
-//! Thin module entry: wire shapes and authenticated handlers live in the
-//! sibling directory so this file stays wiring-only. The `ensure`/`invalidate`
-//! metadata handlers keep their P1 semantics; `lifecycle` adds the
-//! authenticated asynchronous provision/stop/replace/status routes.
-
 pub mod handlers;
 pub mod lifecycle;
 pub mod service;

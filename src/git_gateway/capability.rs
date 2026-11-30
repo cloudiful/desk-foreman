@@ -1,5 +1,3 @@
-//! Short-lived, workspace-scoped native Git capability (issue 1180 P28).
-//!
 //! The token is a signed claims envelope, not a stored random secret. It is
 //! signed with the database-persisted gateway signing key and is never the
 //! upstream credential, application bearer or admin token.

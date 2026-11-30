@@ -1,14 +1,11 @@
 //! Per-generation service credential storage (issue 749 P2a).
-//!
 //! Each `(environment, generation)` gets one random credential, generated on
 //! the manager host and handed to the container only through a Docker
 //! `--env-file` path. The token itself never appears in an argv, a label, a
 //! volume, a DTO, or a diagnostic.
-//!
 //! The credential is drawn with the workspace `uuid` crate's v4 generator,
 //! so it is a well-formed UUIDv4 backed by a real CSPRNG rather than a
 //! hand-rolled one. The file that holds it is the trust boundary:
-//!
 //! - created through a `create_new` temporary file at mode `0600`, written,
 //!   fsynced, atomically renamed into place, with the directory fsynced;
 //! - stored under the manager's own state root in an owner-only directory
@@ -16,12 +13,10 @@
 //! - re-validated on every read against the *opened handle* — regular
 //!   file, mode `0600`, owned by this manager's effective uid, bounded size,
 //!   and exactly the expected `NAME=token` line.
-//!
 //! A file that fails any check is refused and left untouched: it is never
 //! re-permissioned, rewritten, or deleted. A file that passes is reused,
 //! which is what makes the credential stable across a restart of the same
 //! generation and distinct across generations and environments.
-//!
 //! See [`super::fs_guard`] for exactly which race windows are closed by
 //! handle-based checks and which are covered by the trusted-state-root
 //! assumption.
@@ -50,7 +45,6 @@ pub struct ServiceCredential {
 }
 
 impl ServiceCredential {
-    /// Host path passed to `docker run --env-file`.
     pub fn env_file(&self) -> &Path {
         &self.path
     }
@@ -71,10 +65,6 @@ impl ServiceCredentialStore {
         }
     }
 
-    /// Build a store with an explicit uid source. Test-only: the store's
-    /// ownership check accepts a uid only through this type, so a test can
-    /// simulate an unavailable or different owner without any way to weaken
-    /// the production path.
     #[cfg(test)]
     pub(crate) fn with_uid_source(state_dir: &Path, uid_source: UidSource) -> Self {
         Self {
@@ -84,11 +74,6 @@ impl ServiceCredentialStore {
     }
 
     /// Credential path for one `(environment, generation)`.
-    ///
-    /// Derived only from values the manager already owns, under the same
-    /// per-environment directory the durable barrier uses, so no request can
-    /// select a path and the two live together. The identifier is validated
-    /// and normalized exactly as the barrier store normalizes it.
     pub fn credential_path(
         &self,
         environment_id: &str,
@@ -122,8 +107,6 @@ impl ServiceCredentialStore {
         let uid = self.uid_source.effective_uid()?;
         let path = self.credential_path(environment_id, generation)?;
         let directory = self.credential_directory(&path)?;
-        // Chain first: a writable parent would let the file be swapped no
-        // matter how narrow the file's own mode is.
         validate_directory_chain(&self.root, &directory)?;
         assert_private_directory(&directory, uid)?;
         refuse_link_or_irregular(&path)?;
@@ -134,7 +117,6 @@ impl ServiceCredentialStore {
     }
 
     /// Remove the exact validated credential for one `(environment, generation)`.
-    ///
     /// A confirmed stop calls this to retire the retired generation's host
     /// credential. Only a file that passes exactly the checks
     /// [`ServiceCredentialStore::existing`] applies is unlinked, and only the
@@ -174,8 +156,6 @@ impl ServiceCredentialStore {
         let file = File::open(&path)
             .map_err(|error| anyhow::anyhow!("service credential is not available: {error}"))?;
         read_credential_from_handle(&file, env_name, uid)?;
-        // Drop the validated handle before unlinking, and never surface the
-        // token or the file contents.
         drop(file);
         fs::remove_file(&path)
             .map_err(|error| anyhow::anyhow!("failed to remove service credential: {error}"))?;
@@ -184,7 +164,6 @@ impl ServiceCredentialStore {
 
     /// Read the raw token for the actual relay consumer, failing closed
     /// exactly like [`ServiceCredentialStore::existing`].
-    ///
     /// Crate-private on purpose: the value must reach only the manager-side
     /// Basic-auth injection, never a DTO, a `Debug`/`Display` format, an
     /// error message, or a log line. Callers must treat the return as a
@@ -234,9 +213,6 @@ impl ServiceCredentialStore {
         prepare_private_directory(&self.root, &directory)?;
         assert_private_directory(&directory, uid)?;
 
-        // Same-directory temporary file so the rename cannot cross a
-        // filesystem, and `create_new` so two writers cannot both believe
-        // they won.
         let temporary = directory.join(format!(".{generation}.env.{}", std::process::id()));
         let contents = format!("{env_name}={}\n", Uuid::new_v4());
         let written = (|| -> anyhow::Result<()> {

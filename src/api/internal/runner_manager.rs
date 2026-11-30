@@ -1,10 +1,3 @@
-//! Internal runner-manager endpoints.
-//!
-//! These endpoints accept a runner-manager bearer token (issued by the
-//! admin runner-manager create endpoint) and let the runner-manager fetch
-//! its configuration, poll for jobs, report completions, and report
-//! runner lifecycle events.
-
 use axum::{
     Json,
     extract::State,
@@ -20,8 +13,6 @@ use super::runner_manager_environment_jobs::{
     complete_environment_job_result, next_assigned_environment_job, routes_to_durable_handler,
 };
 
-/// Authenticate a runner-manager request from its bearer token.
-///
 /// Visible beyond this module because the relay tunnel ingress authenticates
 /// with exactly the same credential and the same rules: a second bearer path
 /// would be a second answer to "who is calling".
@@ -97,8 +88,6 @@ pub async fn next_runner_job(
     headers: HeaderMap,
 ) -> Result<Json<Option<RunnerJob>>, AppError> {
     let manager = runner_manager_from_token(&state, &headers).await?;
-    // Durable assigned-manager jobs take precedence; when none is claimable
-    // the legacy in-memory broker behavior is unchanged.
     if let Some(job) = next_assigned_environment_job(&state, manager.runner_manager_id).await? {
         return Ok(Json(Some(job)));
     }

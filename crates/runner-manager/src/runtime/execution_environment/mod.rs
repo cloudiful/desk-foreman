@@ -1,9 +1,3 @@
-//! Agent-neutral execution environment primitives (issue 739 P1).
-//!
-//! Disabled-by-default Docker primitives that create an isolated
-//! persistent-state environment and confirm a full container stop. No
-//! OpenCode integration, public proxy, routing, or live enablement.
-//!
 //! Design notes:
 //! - Locking is environment-level (`environment_id` only). Generation
 //!   locks cannot serialize replacement.
@@ -75,38 +69,21 @@ pub use stop::stop_execution_environment;
 
 use std::time::Duration;
 
-/// Default aggregate budget for one ensure/stop when unset.
 pub const DEFAULT_OPERATION_DEADLINE: Duration = Duration::from_secs(60);
 /// Lower bound accepted for a configured operation deadline.
 pub const MIN_OPERATION_DEADLINE: Duration = Duration::from_secs(1);
 /// Upper bound accepted for a configured operation deadline.
 pub const MAX_OPERATION_DEADLINE: Duration = Duration::from_secs(3600);
 
-/// Docker label carrying the environment UUID.
 pub const LABEL_ENVIRONMENT: &str = "desk-foreman.execution-environment";
-/// Docker label carrying the decimal generation.
 pub const LABEL_GENERATION: &str = "desk-foreman.generation";
-/// Docker label carrying the full owner stable key.
 pub const LABEL_OWNER: &str = "desk-foreman.owner";
-/// Docker label carrying the manager id.
 pub const LABEL_MANAGER: &str = "desk-foreman.manager";
-/// Docker label marking DF-managed containers.
 pub const LABEL_MANAGED: &str = "desk-foreman.managed";
-/// Docker label carrying the native task UUID.
 pub const LABEL_NATIVE_TASK_ID: &str = "df.native_task_id";
-/// Docker label carrying the bound workspace id.
 pub const LABEL_NATIVE_BINDING_ID: &str = "df.native_binding_id";
-/// Docker label carrying the sealed task manifest.
 pub const LABEL_NATIVE_SEED_SHA256: &str = "df.native_seed_sha256";
-/// Docker label carrying the task preparation generation.
 pub const LABEL_NATIVE_PREPARATION_GENERATION: &str = "df.native_preparation_generation";
-/// Container-side root that bounds every native task checkout.
-///
-/// A checkout is mounted in its own binding-scoped directory below this root
-/// (`native_task_workspace_directory`), never at the root itself, and the
-/// durable state mount must stay disjoint from this whole root. The value is
-/// the shared protocol constant so the manager and the control-plane
-/// descriptor cannot name different roots.
 pub const NATIVE_TASK_WORKSPACE_ROOT: &str = runner_protocol::NATIVE_TASK_WORKSPACE_ROOT;
 
 #[cfg(test)]

@@ -1,5 +1,3 @@
-//! One relayed stream on the manager side (issue 749 P2d).
-//!
 //! Assembles the request DF forwards — `Open`, bounded data frames, then
 //! `RequestEnd` — and answers with `ResponseHead`, data frames, and `End`
 //! (or one fixed-code `Error`), every control frame carrying its own stream
@@ -19,7 +17,6 @@ use crate::runtime::DockerRunnerBackend;
 use crate::runtime::execution_environment::ExecutionEnvironmentProfile;
 use crate::runtime::execution_environment::service::relay;
 
-/// One frame queued for the tunnel writer.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum OutMsg {
     Text(String),
@@ -27,7 +24,6 @@ pub(crate) enum OutMsg {
     Pong(Vec<u8>),
 }
 
-/// Assembly state for one stream DF opened.
 pub(crate) struct StreamSlot {
     order: StreamOrder,
     guard: BodyLengthGuard,
@@ -36,7 +32,6 @@ pub(crate) struct StreamSlot {
 }
 
 impl StreamSlot {
-    /// Start assembling from an `Open` frame.
     pub(crate) fn new(open: OpenFrame) -> Result<Self, RelayProtocolError> {
         let mut order = StreamOrder::new();
         order.accept(&RelayControl::Open(open.clone()))?;
@@ -68,8 +63,6 @@ impl StreamSlot {
         Ok(())
     }
 
-    /// Close the request, returning the assembled `(open, body)` only when
-    /// exactly the declared bytes arrived.
     pub(crate) fn finish_request(
         &mut self,
         frame: &StreamFrame,
@@ -90,8 +83,6 @@ pub(crate) fn decode_data_frame(raw: &[u8]) -> Result<(RelayId, Vec<u8>), RelayP
     Ok((chunk.stream_id, chunk.data.to_vec()))
 }
 
-/// How one assembled stream reaches its agent.
-///
 /// Production builds the context from real backend admission; tests build a
 /// scoped context aimed at an ephemeral loopback agent with a real stored
 /// credential and a real sticky cancel. The tunnel dispatcher only sees
@@ -105,8 +96,6 @@ pub(crate) trait ExecStream: Send + Sync {
     ) -> impl std::future::Future<Output = ()> + Send;
 }
 
-/// Production execution: admit against the durable barrier and the live
-/// container, then call the derived private target.
 pub(crate) struct ProdExec {
     docker: std::sync::Arc<DockerRunnerBackend>,
     profile: std::sync::Arc<ExecutionEnvironmentProfile>,
@@ -142,11 +131,6 @@ impl ExecStream for ProdExec {
     }
 }
 
-/// Serve one assembled stream: admit, call the private agent, and answer.
-///
-/// Sends exactly one terminal frame (`End` or `Error`). Any send failure
-/// means the tunnel is gone, so the caller tears the connection down
-/// instead of retrying on a dead socket.
 pub(crate) async fn serve_slot<E: ExecStream + 'static>(
     exec: std::sync::Arc<E>,
     open: OpenFrame,

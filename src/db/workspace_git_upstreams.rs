@@ -1,6 +1,3 @@
-//! Metadata-first workspace Git upstream management (issue 1180 P27/P39,
-//! issue 18 P1).
-//!
 //! Every mutation locks the owning binding first so archived or resetting
 //! bindings can never gain a new upstream. A stored credential is a single
 //! authenticated ciphertext frame bound to the row that holds it; the
@@ -65,11 +62,7 @@ pub struct WorkspaceGitUpstreamUpdate<'a> {
     pub clear_credential: bool,
 }
 
-/// Mutation authority validated while the binding row is locked inside the
-/// store transaction, never from a pre-lock snapshot.
 pub enum MutationAuthority<'a> {
-    /// Existing admin-cookie callers. Admin authorization happened at the
-    /// handler boundary and store semantics are unchanged.
     Admin,
     /// Internal application caller: exact application, exact binding subject
     /// and the current write lease must all still hold under the row lock.
@@ -214,7 +207,6 @@ enum CredentialAction<'a> {
 }
 
 /// Resolve the credential mutation for an update.
-///
 /// A replacement is a no-op only when the stored username matches and the
 /// stored secret compares equal in constant time. The comparison opens the
 /// stored frame under the expected row identity, so a frame that belongs to

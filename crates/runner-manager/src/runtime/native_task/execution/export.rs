@@ -25,7 +25,6 @@ pub(crate) async fn export_native_task(
     profile: &ExecutionEnvironmentProfile,
     request: ExportNativeTaskRequest,
 ) -> anyhow::Result<NativeTaskExportContent> {
-    // All errors crossing dispatch are constant and contain no host paths.
     capture(backend, profile, &request)
         .await
         .map_err(|_| anyhow::anyhow!("native task export capture refused"))

@@ -74,11 +74,6 @@ pub fn resolve_application_workspace(
     )
 }
 
-/// Resolves a shared resource-owned workspace for an application.
-///
-/// Resource workspaces (e.g. `artifact:<id>`) are shared across external
-/// users, so the path is derived from the resource identity rather than the
-/// requesting user.
 pub fn resolve_resource_workspace(
     base_root: &Path,
     application: &ApplicationResponse,
@@ -96,10 +91,6 @@ pub fn resolve_resource_workspace(
     )
 }
 
-/// Parses a resource workspace key of the form `kind:id`.
-///
-/// Returns `None` for keys that do not look like a resource workspace or that
-/// contain characters unsafe for workspace paths.
 pub fn parse_resource_workspace_key(key: &str) -> Option<(String, String)> {
     let (kind, id) = key.split_once(':')?;
     if kind.is_empty()

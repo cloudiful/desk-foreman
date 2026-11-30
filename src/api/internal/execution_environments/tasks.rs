@@ -1,5 +1,3 @@
-//! Authenticated durable native task handlers (issue 764 P1).
-//!
 //! Routes admit and inspect one task, seal and prepare its seed, schedule
 //! original-manager start/stop jobs, and release only against a positive stop
 //! proof. Every application route resolves identity from the bearer and uses
@@ -190,7 +188,6 @@ pub async fn release_native_task_handler(
 }
 
 /// Map a typed task refusal to a stable HTTP status.
-///
 /// No variant exposes a task, binding, proof, manager detail, host path or
 /// credential. Existence is never confirmed across an ownership boundary: a
 /// foreign task, binding or proof is simply absent.

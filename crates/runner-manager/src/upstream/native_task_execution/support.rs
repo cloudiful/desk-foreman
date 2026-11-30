@@ -272,7 +272,6 @@ impl ManagerRig {
         self.task_tree.join(relative)
     }
 
-    /// The environment's bound manager, or `None` while it is still cold.
     pub(crate) async fn environment_manager(&self) -> Option<i64> {
         let row: (Option<i64>,) = sqlx::query_as(
             "SELECT assigned_manager_id FROM execution_environments WHERE environment_id = $1",

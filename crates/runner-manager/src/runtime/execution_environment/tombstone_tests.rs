@@ -1,9 +1,3 @@
-//! Durable barrier store unit tests (issue 742 P1, `#[cfg(test)]`).
-//!
-//! Proves monotonic high-water, durable reopen, and fail-closed handling of
-//! corrupt, invalid, unsupported, or oversize state on the real filesystem.
-//! No Docker and no live daemon.
-
 #[cfg(test)]
 mod tombstone_cases {
     use std::path::Path;
@@ -30,7 +24,6 @@ mod tombstone_cases {
             .expect("save attempt 3");
         drop(first);
 
-        // Reopen: the barrier survives a fresh store instance.
         let reopened = store(&state);
         assert_eq!(
             reopened.load().expect("reload"),
@@ -40,13 +33,11 @@ mod tombstone_cases {
             }
         );
 
-        // A lower attempt never rewinds the high-water.
         reopened
             .save(advance_high_water(reopened.load().unwrap(), 1))
             .expect("save attempt 1");
         assert_eq!(reopened.load().unwrap().high_water, 3);
 
-        // A stop records both high-water and the stopped generation.
         reopened
             .save(record_stopped(reopened.load().unwrap(), 5))
             .expect("save stop 5");

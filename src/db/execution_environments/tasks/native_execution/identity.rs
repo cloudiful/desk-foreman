@@ -6,7 +6,6 @@ use serde_json::Value;
 use super::queries::{find_job, lock_context, lock_job, seed_identity};
 use crate::db::execution_environment_jobs::ExecutionEnvironmentJob;
 
-/// Build the server-owned typed request for a claimed native job.
 pub(crate) async fn request_for_native_job(
     pool: &sqlx::PgPool,
     claimed: &ExecutionEnvironmentJob,

@@ -1,10 +1,3 @@
-//! Durable execution environment persistence (issue 737 P1) and authenticated
-//! asynchronous lifecycle (issue 742 P3).
-//!
-//! Thin module entry: focused types, checked persistence, lifecycle
-//! orchestration and pure unit tests live in the sibling directory so this
-//! file stays wiring-only.
-
 pub mod lifecycle;
 pub mod service;
 pub mod store;

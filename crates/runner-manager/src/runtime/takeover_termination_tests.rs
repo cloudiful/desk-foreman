@@ -1,11 +1,9 @@
 //! Takeover termination regression: quiescence must mean dead groups.
-//!
 //! These are real-subprocess tests (not classifiers). Each spawns a
 //! test-owned shell whose background descendant would survive a
 //! parent-only SIGKILL. Cancelling must kill the whole process group so a
 //! retry's `list_sessions` quiescence check cannot report zero while old
 //! execution still writes.
-//!
 //! Only short-lived test-owned subprocesses are used: background `sleep`
 //! writers are SIGKILLed within milliseconds of `cancel_session`; no user
 //! services or unrelated processes are touched. Docker `exec` descendants
@@ -77,7 +75,6 @@ fn exec_request(workspace_root: &std::path::Path, cmd: String) -> ExecRequest {
 }
 
 /// Background writer must not survive cancellation.
-///
 /// Old parent-only kill leaves `(sleep 0.6; echo SURVIVED >> marker) &`
 /// alive after the bash dies, so the marker appears even though
 /// `list_sessions` is empty (false quiescence). Group kill must prevent
@@ -91,8 +88,6 @@ async fn cancel_kills_descendant_writer_before_it_writes() -> anyhow::Result<()>
     let marker_str = marker.to_string_lossy().to_string();
 
     let service = test_service(&workspace_root).await;
-    // Background writer fires after 0.6s; `wait` keeps the parent alive so
-    // `exec` returns a live session we can cancel immediately.
     let cmd = format!("(sleep 0.6; echo SURVIVED >> \"{marker_str}\") & echo started; wait");
     let output = service
         .exec_shell(exec_request(&workspace_root, cmd))
@@ -126,10 +121,6 @@ async fn cancel_kills_descendant_writer_before_it_writes() -> anyhow::Result<()>
 }
 
 /// Background `sleep` group must be reaped, not orphaned.
-///
-/// Captures the grandchild PID via `$!`, cancels, then asserts the PID is
-/// gone (`/proc` absent) and the session map is empty. A parent-only kill
-/// would leave `sleep` reparented and visible.
 #[tokio::test]
 async fn cancel_kills_background_sleep_process_group() -> anyhow::Result<()> {
     let temp = TempDir::new()?;
@@ -173,8 +164,6 @@ async fn cancel_kills_background_sleep_process_group() -> anyhow::Result<()> {
         "expected quiescence, got {remaining:?}"
     );
 
-    // Retry must report unknown (entry removed only on success), not a
-    // second successful cancel.
     let retry = service
         .cancel_session(CancelSessionRequest {
             owner: binding_owner(),
@@ -202,8 +191,6 @@ async fn cancel_kills_background_sleep_process_group() -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Failed cancellation must retain the session for retry.
-///
 /// An unknown session id must not clear unrelated live sessions: the
 /// quiescence check must still observe them.
 #[tokio::test]
@@ -217,7 +204,6 @@ async fn failed_cancel_retains_unrelated_live_session() -> anyhow::Result<()> {
         .await?;
     let session_id = output.session_id.expect("expected live cat session");
 
-    // Unknown id fails without touching the live session.
     let bad = service
         .cancel_session(CancelSessionRequest {
             owner: binding_owner(),
@@ -244,7 +230,6 @@ async fn failed_cancel_retains_unrelated_live_session() -> anyhow::Result<()> {
 }
 
 /// Orphan grandchildren must not survive a naturally-exited parent.
-///
 /// Regression for review 4152 P1: `(sleep 0.6; echo SURVIVED >> marker) &
 /// exit 0` makes the parent bash exit immediately, so `try_wait` is `Some`
 /// and the old fast path returned `Ok` without ever signalling the PGID.
@@ -261,9 +246,6 @@ async fn natural_exit_still_kills_orphan_writer_group() -> anyhow::Result<()> {
     let marker_str = marker.to_string_lossy().to_string();
 
     let service = test_service(&workspace_root).await;
-    // Parent exits at once; the background writer fires after 0.6s with no
-    // session left to cancel. Real stop requires the exec completion path
-    // to reap the stored PGID, not just drop the map entry.
     let cmd = format!("(sleep 0.6; echo SURVIVED >> \"{marker_str}\") & exit 0");
     let output = service
         .exec_shell(exec_request(&workspace_root, cmd))

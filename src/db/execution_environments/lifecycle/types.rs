@@ -1,13 +1,3 @@
-//! Focused lifecycle types for authenticated asynchronous environment
-//! control (issue 742 P3).
-//!
-//! A `LifecycleEnvironment` is the environment row with its immutable manager
-//! binding, provision container candidate and consumed stop proof. The
-//! descriptor is the public internal lifecycle status shape: identity,
-//! authorization generation, checked state, and an optional operation
-//! (`job_id`/`kind`/`state`). No state volume, token, manager or host detail is
-//! ever exposed.
-
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
@@ -16,18 +6,12 @@ use uuid::Uuid;
 
 use crate::db::execution_environment_jobs::ExecutionEnvironmentJobResult;
 
-/// Environment state set when a provision intent is admitted.
 pub const LIFECYCLE_STATE_STARTING: &str = "starting";
-/// Environment state set when a matching ensure result is reconciled.
 pub const LIFECYCLE_STATE_READY: &str = "ready";
-/// Environment state set when a stop intent is admitted.
 pub const LIFECYCLE_STATE_STOPPING: &str = "stopping";
-/// Environment state set when a confirmed stop proof is recorded.
 pub const LIFECYCLE_STATE_REPLACED: &str = "replaced";
-/// Environment state set when a stop is admitted but not yet confirmed.
 pub const LIFECYCLE_STATE_UNCERTAIN: &str = "uncertain";
 
-/// Checked environment states accepted by the lifecycle layer.
 pub const LIFECYCLE_ENVIRONMENT_STATES: [&str; 7] = [
     "absent",
     "starting",
@@ -38,15 +22,10 @@ pub const LIFECYCLE_ENVIRONMENT_STATES: [&str; 7] = [
     "uncertain",
 ];
 
-/// Typed result persisted on an obsolete ensure record superseded by a
-/// confirmed stop proof. It is never an ensure success.
 pub const SUPERSEDED_BY_STOP_PROOF_OUTCOME: &str = "superseded_by_stop_proof";
 
-/// Observed states a confirmed stop result may carry.
 pub const ACCEPTED_CONFIRMED_STOP_STATES: [&str; 3] = ["absent", "exited", "dead"];
 
-/// Authenticated workspace scope authority for scoped lifecycle admission.
-///
 /// Identity only: the binding id and the caller's original lease owner. The
 /// database revalidates both against the locked fresh binding row, so this
 /// snapshot never authorizes by itself. No application id, path or secret
@@ -57,8 +36,6 @@ pub struct ScopeAuthority {
     pub lease_owner: String,
 }
 
-/// The authenticated scope of one scoped lifecycle call.
-///
 /// It carries the caller's authority and the runner seam used for the bounded
 /// pre-intent session observation.
 pub struct ScopedCall<'a> {
@@ -74,10 +51,6 @@ pub struct ReplaceRequest<'a> {
     pub operation_token: &'a str,
 }
 
-/// Environment row with lifecycle metadata. `container_generation` is the
-/// provision candidate (`None` before the first admitted provision);
-/// `assigned_manager_id` is the immutable manager binding; the stop-proof
-/// fields are the consumed stop evidence.
 #[derive(Clone, Debug, FromRow)]
 pub struct LifecycleEnvironment {
     pub environment_id: Uuid,
@@ -97,12 +70,10 @@ pub struct LifecycleEnvironment {
 }
 
 impl LifecycleEnvironment {
-    /// The provision candidate generation, if any.
     pub fn candidate(&self) -> Option<i64> {
         self.container_generation
     }
 
-    /// True when a manager is immutably bound.
     pub fn is_bound(&self) -> bool {
         self.assigned_manager_id.is_some()
     }
@@ -126,7 +97,6 @@ pub struct EnvironmentOperationDescriptor {
     pub operation: Option<OperationDescriptor>,
 }
 
-/// Build the descriptor for one environment and its optional active operation.
 pub fn environment_descriptor(
     environment: &LifecycleEnvironment,
     operation: Option<&OperationDescriptor>,
@@ -139,7 +109,6 @@ pub fn environment_descriptor(
     }
 }
 
-/// Operation reference for one durable job row.
 pub fn operation_descriptor(job_id: Uuid, kind: &str, state: &str) -> OperationDescriptor {
     OperationDescriptor {
         job_id,
@@ -148,8 +117,6 @@ pub fn operation_descriptor(job_id: Uuid, kind: &str, state: &str) -> OperationD
     }
 }
 
-/// Parse a persisted result as a confirmed stop and return its observed
-/// state, or `None` when it is not a positively confirmed stop.
 pub fn confirmed_stop_state(result: Option<&serde_json::Value>) -> Option<String> {
     let value = result?;
     let parsed: ExecutionEnvironmentJobResult = serde_json::from_value(value.clone()).ok()?;
@@ -162,8 +129,6 @@ pub fn confirmed_stop_state(result: Option<&serde_json::Value>) -> Option<String
         .then_some(state)
 }
 
-/// Parse a persisted result as a successful ensure and return `true` only for
-/// an explicitly running environment.
 pub fn ensure_running_result(result: Option<&serde_json::Value>) -> bool {
     let Some(value) = result else {
         return false;
@@ -178,12 +143,10 @@ pub fn ensure_running_result(result: Option<&serde_json::Value>) -> bool {
             .is_some_and(|state| state == "running")
 }
 
-/// True when `state` is one of the checked lifecycle values.
 pub fn lifecycle_state_is_valid(state: &str) -> bool {
     LIFECYCLE_ENVIRONMENT_STATES.contains(&state)
 }
 
-/// Build the typed superseded result recorded on an obsolete ensure row.
 pub fn superseded_result() -> ExecutionEnvironmentJobResult {
     ExecutionEnvironmentJobResult {
         outcome: SUPERSEDED_BY_STOP_PROOF_OUTCOME.to_string(),
@@ -227,7 +190,6 @@ mod tests {
                 "{state} must confirm"
             );
         }
-        // `removed` and arbitrary states are not accepted confirmations.
         let removed = json!({
             "outcome": "stop_confirmed",
             "observed_state": "removed",

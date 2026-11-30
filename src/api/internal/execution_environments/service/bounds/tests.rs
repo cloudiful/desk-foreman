@@ -1,9 +1,3 @@
-//! Bounds rule tests (issue 749 P2b, `#[cfg(test)]`).
-//!
-//! Split from [`super::bounds`] so the rule set and its tests each stay
-//! within the size budget. Covers path, query, header and body bounds plus
-//! the relayed method set: pure values, no transport.
-
 use axum::http::{HeaderMap, Method};
 
 use super::{

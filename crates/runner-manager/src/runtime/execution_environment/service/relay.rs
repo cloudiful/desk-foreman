@@ -1,5 +1,3 @@
-//! Manager-side service admission (issue 749 P2c).
-//!
 //! Runs when one relayed stream's body is complete: under the environment
 //! mutex and file reservation it re-checks the durable barrier, the owner
 //! labels, and the running state, derives the private target and the
@@ -22,8 +20,6 @@ use super::credential::ServiceCredentialStore;
 use super::target::private_agent_ip;
 use crate::runtime::DockerRunnerBackend;
 
-/// Everything one relayed stream needs after admission.
-///
 /// `Debug` is redacted on purpose: the token must never reach a log line
 /// through a derived format.
 pub(crate) struct AdmittedService {
@@ -52,7 +48,6 @@ impl std::fmt::Debug for AdmittedService {
 
 /// Admit one relayed stream against the durable barrier and the live
 /// container, then release every lock before returning.
-///
 /// Fails closed when the profile is disabled or misconfigured, when the
 /// barrier already closed the generation, when the container is absent,
 /// foreign, or not running, when no private address exists on the trusted
@@ -92,7 +87,6 @@ pub(crate) async fn admit_service_stream(
     let outcome: anyhow::Result<AdmittedService> = async move {
         deadline.remaining_ms()?;
         let barrier = store.load()?;
-        // A stopped or superseded generation is closed: no outbound dial.
         ensure_generation_admissible(&barrier, generation)?;
 
         let owner = RunnerOwner::ExecutionEnvironment {
@@ -145,7 +139,6 @@ pub(crate) async fn admit_service_stream(
     release_and_finish(file_lock, outcome)
 }
 
-/// Fetch the full `docker inspect` document for network derivation.
 async fn inspect_network_document(
     backend: &DockerRunnerBackend,
     container_name: &str,

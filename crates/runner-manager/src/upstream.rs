@@ -1,11 +1,3 @@
-//! Assigned-manager pull loop for the control plane (issue 742 P2).
-//!
-//! This module owns connection orchestration only: the poll cadence, the
-//! periodic config refresh, the job decode, and submitting the result back.
-//! What a job actually does lives in focused siblings — [`dispatch`] chooses
-//! the executor, [`execute`] runs a legacy in-process job, and [`native_task`]
-//! runs a durable preparation.
-
 use std::{sync::Arc, time::Duration};
 
 use anyhow::Context;
@@ -36,8 +28,6 @@ mod native_task_preparation;
 const RETRY_DELAY: Duration = Duration::from_secs(5);
 const CONFIG_REFRESH_INTERVAL: Duration = Duration::from_secs(30);
 
-/// The only job kinds that start model work and may later create a container.
-/// Cleanup/stop/list/environment/native/Git kinds are deliberately excluded.
 fn job_activity_owner(kind: &str, payload: &serde_json::Value) -> Option<RunnerOwner> {
     let owner = match kind {
         "exec_shell" | "exec_shell_session" => {

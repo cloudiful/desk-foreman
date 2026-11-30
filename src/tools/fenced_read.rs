@@ -7,7 +7,6 @@ use crate::{
 };
 
 /// Transaction-scoped fence for read tools that may create a runner container.
-///
 /// Bound workspaces lock the binding row and revalidate the locked fresh row
 /// before dispatch. The lock is held through the runner call (including the
 /// first Running acknowledgement) and committed afterwards, so a concurrent
@@ -19,7 +18,6 @@ pub struct FencedRead<'a> {
 }
 
 /// Admit a read tool call under the fresh binding row lock.
-///
 /// Actors without a binding (including an unbound user workspace) need no
 /// fence and return an empty guard without touching the database. A bound
 /// workspace locks its binding row and revalidates its identity, active

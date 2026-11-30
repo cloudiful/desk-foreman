@@ -27,9 +27,6 @@ use super::{shared::record_admin_audit, users::require_admin};
 use crate::authz::ControlAction;
 
 /// Refusal for a transition that a durable native task forbids.
-///
-/// Names no task, binding state or workspace detail: an operator learns that
-/// a task owns this workspace, nothing about whose or what it is doing.
 fn native_task_owns_workspace() -> AppError {
     AppError::conflict("a native task currently owns this workspace; resolve the task first")
 }
@@ -119,9 +116,6 @@ async fn transition_workspace_binding(
     lifecycle_state: &str,
 ) -> Result<Json<WorkspaceBindingResponse>, AppError> {
     let admin = require_admin(state, jar, ControlAction::Binding).await?;
-    // Lock the binding row, then read the native-task guard inside the same
-    // transaction: archiving or restoring a workspace a task owns would
-    // change the ground under that task's writer.
     let mut guard = lock_binding_for_transition(&state.db, binding_id).await?;
     if guard.is_native_task_conflict() {
         return Err(native_task_owns_workspace());

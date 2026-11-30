@@ -1,11 +1,8 @@
-//! Scheduling one durable native-task preparation (issue 753 P2b).
-//!
 //! One owner-scoped transaction with the P1 lock order — environment
 //! `FOR UPDATE`, then task, then binding — never reversed. Scheduling is a
 //! control-plane act only: it records a durable intent for the task's original
 //! manager and moves the task to `preparing`. It dispatches nothing, mounts
 //! nothing and starts no container.
-//!
 //! Every fence is checked before any write, the job row and the task's
 //! `prepare_job_id` link commit together, and a replay returns the existing
 //! durable job with its *current* status rather than enqueueing a second one.
@@ -21,7 +18,6 @@ use crate::db::execution_environments::tasks::queries::{
 use crate::db::execution_environments::tasks::seeds::find_native_task_seed_header;
 use crate::db::execution_environments::tasks::task_token_is_valid;
 
-/// Manager heartbeat window, matching the existing selection semantics.
 const MANAGER_HEARTBEAT_TTL_SECS: i64 = runner_protocol::RUNNER_MANAGER_HEARTBEAT_TTL_SECS as i64;
 
 pub(super) async fn schedule(
@@ -50,9 +46,6 @@ pub(super) async fn schedule(
         .map_err(internal)?
         .ok_or(PrepareError::NotFound)?;
 
-    // A durable preparation already exists: it is the authority. An identical
-    // token replays it with its current status; a different token under an
-    // existing preparation is a conflict. Never enqueue a second one.
     if let Some(existing) = find_prepare_job(&mut tx, task_id).await.map_err(internal)? {
         if existing.token != request.operation_token {
             return Err(PrepareError::TokenConflict);
@@ -62,16 +55,12 @@ pub(super) async fn schedule(
         return Ok(descriptor);
     }
 
-    // Only the environment's active admitted intent may be prepared.
     if task.state != "admitted" || environment.active_native_task_id != Some(task_id) {
         return Err(PrepareError::TaskNotAdmitted);
     }
     if task.container_generation.is_some() || environment.container_generation.is_some() {
         return Err(PrepareError::EnvironmentNotIdle);
     }
-    // The task's subject must still be the environment's own subject: the
-    // environment owns the authoritative subject and a task is never prepared
-    // for a subject it no longer matches.
     if task.subject_external_user_id != environment.external_user_id {
         return Err(PrepareError::SubjectMismatch);
     }
@@ -84,8 +73,6 @@ pub(super) async fn schedule(
         return Err(PrepareError::BindingIneligible);
     }
 
-    // The sealed input must exist: a preparation with nothing to materialize is
-    // not a valid intent.
     if !find_native_task_seed_header(&mut tx, task_id)
         .await
         .map_err(internal)?
@@ -93,7 +80,6 @@ pub(super) async fn schedule(
         return Err(PrepareError::SeedMissing);
     }
 
-    // No unresolved ensure/stop operation may survive scheduling.
     let jobs = crate::db::execution_environments::lifecycle::load_jobs(
         &mut tx,
         application_id,
@@ -135,7 +121,6 @@ pub(super) async fn schedule(
     .map_err(internal)?;
 
     let Some(job) = inserted else {
-        // A racing schedule won on the token or the active-preparation index.
         let winner = find_prepare_job(&mut tx, task_id)
             .await
             .map_err(internal)?
@@ -148,8 +133,6 @@ pub(super) async fn schedule(
         return Ok(descriptor);
     };
 
-    // The task moves to `preparing` and links the job in the same commit, so a
-    // task is never `preparing` without its job or vice versa.
     let prepared =
         mark_task_preparing(&mut tx, application_id, environment_id, task_id, job.job_id)
             .await
@@ -160,7 +143,6 @@ pub(super) async fn schedule(
     Ok(descriptor_for(&prepared.state, &job))
 }
 
-/// Build the public descriptor from a task state and the durable job.
 fn descriptor_for(task_state: &str, job: &ExecutionEnvironmentJob) -> PreparationDescriptor {
     PreparationDescriptor {
         task_id: job.native_task_id.unwrap_or_default(),
@@ -173,7 +155,6 @@ fn descriptor_for(task_state: &str, job: &ExecutionEnvironmentJob) -> Preparatio
     }
 }
 
-/// True when the exact manager is still usable for preparation.
 async fn manager_is_usable(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     manager_id: i64,

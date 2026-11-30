@@ -1,12 +1,7 @@
-//! In-process execution of a legacy runner job (issue 753 P2br).
-//!
 //! Every non-native job kind is decoded, bounded by the manager's own limits
 //! and handed to the matching `RunnerService` method. The limit rules are the
 //! authority on what a pulled request may ask for: a request without limits
 //! gets the manager defaults, and one that exceeds them is refused.
-//!
-//! This is organization only: the branch set, the decode order, the gate
-//! acquisition and the limit semantics are unchanged from the poll loop.
 
 use std::sync::Arc;
 
@@ -21,7 +16,6 @@ use serde_json::Value;
 use crate::config::{RunnerManagerConfig, SharedRunnerManagerConfig};
 use crate::runtime::session_gate::SessionGate;
 
-/// Execute one non-native job kind.
 pub(super) async fn execute_job_inner(
     runner: &dyn RunnerService,
     config: &SharedRunnerManagerConfig,

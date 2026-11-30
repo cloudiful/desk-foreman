@@ -10,7 +10,6 @@ use uuid::Uuid;
 use crate::db::execution_environments::NativeTask;
 use crate::db::task_runtime::TaskRuntime;
 
-/// One preparation completion request from the authenticated manager.
 pub(crate) struct PreparationCompletion {
     pub manager_id: i64,
     pub job_id: Uuid,
@@ -18,24 +17,17 @@ pub(crate) struct PreparationCompletion {
     pub failed: bool,
 }
 
-/// Terminal outcome of completing a preparation.
 #[derive(Debug)]
 pub(crate) enum PreparationCompletionOutcome {
-    /// The task is now `prepared`.
     Prepared,
     /// The manager's failed preparation was atomically recorded as uncertain.
     Uncertain,
-    /// The ack did not match the job/task/seed; nothing was mutated.
     Inconsistent(&'static str),
-    /// No such durable job.
     NotFound,
-    /// The authenticated manager is not the assigned manager.
     ForeignManager,
-    /// The job or task was not in a completable state.
     NotCompletable,
 }
 
-/// Complete one successful preparation reported by the authenticated manager.
 pub(crate) async fn complete_native_task_preparation(
     pool: &PgPool,
     runtime: &TaskRuntime,
@@ -44,7 +36,6 @@ pub(crate) async fn complete_native_task_preparation(
     transaction::complete(pool, runtime, completion).await
 }
 
-/// Mark the task linked to a preparation job `uncertain` (expiry/failure).
 pub(crate) async fn mark_preparation_uncertain(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     application_id: i64,

@@ -1,5 +1,3 @@
-//! Durable native task ownership and original-manager execution control (issue 764 P1).
-//!
 //! An authenticated application admits one task per environment and authorized
 //! workspace binding, prepares its sealed seed, schedules a fenced start and a
 //! task-aware stop, and releases only against the task's own positive
@@ -39,7 +37,6 @@ use crate::db::execution_environments::lifecycle::select_manager;
 use crate::db::task_runtime::TaskRuntime;
 
 /// Admit (or idempotently replay) one durable task intent.
-///
 /// Lock order is environment then binding, and both are held until the intent
 /// commits: a racing legacy write waits on the binding row and then re-reads
 /// the native-active state, so it can never step through a stale snapshot.
@@ -53,7 +50,6 @@ pub async fn admit_native_task(
     admit::admit(pool, runtime, application_id, environment_id, request).await
 }
 
-/// Read one owned task intent.
 pub async fn find_native_task(
     pool: &PgPool,
     application_id: i64,
@@ -69,11 +65,6 @@ pub async fn find_native_task(
 }
 
 /// Cancel one task intent at the caller's current generation fence.
-///
-/// A task that provably never started is voided and frees its environment and
-/// binding. A task with any candidate or dispatched job reference is marked
-/// `uncertain` instead: it may have a writer, so it keeps blocking until an
-/// operator resolves it.
 pub async fn cancel_native_task(
     pool: &PgPool,
     application_id: i64,
@@ -92,7 +83,6 @@ pub async fn cancel_native_task(
 }
 
 /// Release an executed task against its own confirmed stop proof.
-///
 /// Every fence is checked in one transaction: the current generation, the
 /// task's container generation, the environment's active-task anchor, and a
 /// typed stop proof that is this task's, from this task's original manager, at
@@ -119,7 +109,6 @@ pub async fn release_native_task(
     .await
 }
 
-/// Schedule or replay the original-manager start for a prepared native task.
 pub async fn start_native_task(
     pool: &PgPool,
     runtime: &TaskRuntime,
@@ -139,7 +128,6 @@ pub async fn start_native_task(
     .await
 }
 
-/// Schedule or replay the original-manager stop for a native task.
 pub async fn stop_native_task(
     pool: &PgPool,
     runtime: &TaskRuntime,
@@ -159,18 +147,11 @@ pub async fn stop_native_task(
     .await
 }
 
-/// Wrap a query failure as an internal error without leaking its text.
-///
-/// The failure is logged with its detail and reported to the caller as a bare
-/// `Internal`, so a database message can never reach a response body.
 pub(super) fn internal(error: impl std::fmt::Display) -> NativeTaskError {
     tracing::error!(error = %error, "native task persistence failed");
     NativeTaskError::Internal
 }
 
-/// Resolve the manager a fresh task binds to: the environment's immutable
-/// binding if it has one, otherwise the internal selection used by first
-/// provision. A task never re-binds to a replacement manager later.
 pub(super) async fn resolve_task_manager(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     assigned_manager_id: Option<i64>,

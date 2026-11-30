@@ -1,6 +1,5 @@
 //! Trusted command and state-workdir validation tests (issue 749 P1,
 //! `#[cfg(test)]`).
-//!
 //! Pure, env-free tests of the two parsing entry points and of the
 //! ensure-time resolution gate, so config fidelity and the lexical
 //! boundary rules are proven without a daemon or a global env race.

@@ -52,8 +52,6 @@ pub(super) async fn start(
         return Ok(descriptor);
     }
 
-    // A token already attached to another operation is an opaque conflict, not
-    // an authorization or database error.
     if queries::find_job_by_token(
         &mut tx,
         application_id,
@@ -112,8 +110,6 @@ pub(super) async fn start(
     )
     .await?;
     let Some(job) = job else {
-        // A token or active-task unique conflict may be owned by a different
-        // task or operation. Only an exact task-local replay is observable.
         let replay = queries::find_job_by_token(
             &mut tx,
             application_id,
@@ -174,14 +170,6 @@ fn is_start_for_task(job: &ExecutionEnvironmentJob, task_id: Uuid) -> bool {
     job.job_kind == "start_native_task" && job.native_task_id == Some(task_id)
 }
 
-/// Whether this environment may take the task's original manager now.
-///
-/// A cold environment — never assigned a manager, no candidate generation, and
-/// still absent — may be bound here, which is the whole point of the cold
-/// start: the public ensure leaves the manager unbound and admission pins one
-/// on the task alone. Every other NULL shape stays a conflict, and an
-/// environment that already names a manager is only accepted when it is this
-/// task's own manager, so a foreign manager is never retargeted.
 fn environment_accepts_start_binding(
     environment: &crate::db::execution_environments::tasks::TaskEnvironment,
     manager_id: i64,

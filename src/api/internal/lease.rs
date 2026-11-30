@@ -1,10 +1,8 @@
 //! Internal lease endpoints.
-//!
 //! Contains the dedicated write-lease takeover and status endpoints plus the
 //! ordinary acquire/release endpoints that share the same resource binding
 //! scope. The takeover handler drives the transaction-based atomic state
 //! machine in [`crate::db::workspace_bindings::acquire_workspace_write_lease_takeover`].
-//!
 //! Takeover supports an explicit user-confirmed `force` flag that bypasses
 //! the stale window while still enforcing the `expected_owner`
 //! compare-and-swap. Foreign takeovers cancel and verify quiescence of
@@ -49,15 +47,12 @@ use crate::{
 };
 
 /// Stale guard used by the atomic write-lease takeover endpoint.
-///
 /// A foreign lease is eligible for takeover only when its last
 /// `write_lease_acquired_at` is at least this many seconds older than the
 /// database clock at lock time. The threshold is a fixed server constant;
 /// callers may not choose a shorter value.
 pub(crate) const LEASE_TAKEOVER_STALE_THRESHOLD_SECONDS: u64 = 180;
 
-/// TTL granted to a successful takeover (or same-owner renew). Server
-/// constant to keep contract behavior deterministic for stock callers.
 pub(crate) const LEASE_TAKEOVER_GRANTED_TTL_SECONDS: u64 = 600;
 
 #[utoipa::path(

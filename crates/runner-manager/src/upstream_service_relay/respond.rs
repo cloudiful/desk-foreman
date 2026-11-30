@@ -1,13 +1,3 @@
-//! Wire answers for one served stream (issue 749 P2d).
-//!
-//! Split from [`super::streams`]: shared by production and test execution
-//! so the framing under test is the framing that ships. Sends exactly one
-//! terminal frame per stream; any send failure means the tunnel is gone.
-//!
-//! Every control frame carries its own stream identifier (`df-env-http.v2`),
-//! so multiplexed answers correlate by reading the frame rather than by
-//! tunnel-singleton position.
-
 use runner_protocol::service_relay::{
     MAX_CHUNK_DATA_BYTES, OpenFrame, RelayControl, RelayErrorCode, RelayId, ResponseHeadFrame,
     StreamFrame, encode_chunk, encode_control,
@@ -16,11 +6,6 @@ use runner_protocol::service_relay::{
 use super::streams::OutMsg;
 use crate::runtime::execution_environment::service::{http, relay};
 
-/// Answer one stream from an already-admitted context.
-///
-/// Shared by production and test execution so the wire framing under test
-/// is the framing that ships. Sends exactly one terminal frame, always
-/// attributed to `open.stream_id`.
 pub(crate) async fn answer(
     open: &OpenFrame,
     body: Vec<u8>,

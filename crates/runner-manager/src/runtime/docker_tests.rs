@@ -67,13 +67,10 @@ fn backend_with_docker_cli(docker_cli: &str) -> Arc<DockerRunnerBackend> {
     )
 }
 
-/// Fake `docker` CLI that never touches live containers.
-///
 /// Each fake bakes its log path and mode into the script so parallel
 /// tests never share process-global env: `ok` (0), `missing` (1 with
 /// "No such container" on stderr, quiescent), `fail` (1 with unrelated
 /// stderr, fail closed), `hang` (sleep 2, bounded by the caller timeout).
-///
 /// The script opens with an exact readiness argument that exits 0 before it
 /// logs anything or looks at its mode. That is the only added line: for
 /// `stop`, `rm`, `missing`, `fail` and `hang` the script is byte-equivalent to
@@ -102,27 +99,18 @@ fn write_fake_docker(
         perms.set_mode(0o755);
         std::fs::set_permissions(&path, perms).expect("chmod fake docker");
     }
-    // The fixture is only usable once its published path can really be
-    // executed, so the helper proves that before returning it. The script is
-    // never rewritten after a successful probe.
     probe_fixture_readiness(&path, spawn_fixture_readiness_probe)
         .expect("published fake docker must be executable before any test uses it");
     path
 }
 
-/// Exact argument that makes a published fake CLI report readiness and exit.
 const READY_ARG: &str = "__df_fixture_ready";
-/// `ETXTBSY`: the errno returned while a writer still holds the script open.
 const FIXTURE_BUSY_ERRNO: i32 = 26;
-/// Upper bound on readiness probes, so a stuck fixture fails instead of hanging.
 const FIXTURE_READY_MAX_ATTEMPTS: u32 = 64;
-/// Aggregate budget for the whole readiness wait.
 const FIXTURE_READY_BUDGET: std::time::Duration = std::time::Duration::from_secs(1);
 /// Bounded pause between readiness attempts.
 const FIXTURE_READY_BACKOFF: std::time::Duration = std::time::Duration::from_millis(1);
 
-/// Wait until a published fixture can actually be executed.
-///
 /// Only `ETXTBSY` is retried, only here, and only while the bounded budget
 /// lasts; any other spawn error, a non-zero exit or unexpected output fails
 /// immediately so a real defect is never masked. The gate is a real successful
@@ -182,8 +170,6 @@ fn spawn_fixture_readiness_probe(
 
 #[tokio::test]
 async fn a_spawn_failure_names_the_os_class_without_leaking_the_arguments() {
-    // No real Docker: the configured CLI path simply does not exist, so
-    // `Command::output()` fails at spawn.
     let backend = backend_with_docker_cli("/nonexistent/docker-cli-for-822");
     let error = backend
         .docker_output(["stop", "df-secret-container-name"])
@@ -923,7 +909,6 @@ async fn takeover_terminate_removes_task_container_and_preserves_workspace() {
     std::fs::write(&workspace_file, "user data").expect("seed workspace file");
     let log = temp.path().join("docker-ok.log");
     std::fs::write(&log, "").expect("seed log");
-    // Fake CLI only appends to a temp log; no live containers touched.
     let fake = write_fake_docker(temp.path(), "docker-ok", &log, "ok");
     let backend = backend_with_docker_cli(&fake.to_string_lossy());
     let container = "desk-foreman-runner-workspace-binding-42";
@@ -940,7 +925,6 @@ async fn takeover_terminate_removes_task_container_and_preserves_workspace() {
         logged.contains("rm") && logged.contains(container),
         "must docker rm the task container, got: {logged}"
     );
-    // Workspace bind-mount content must survive container removal.
     assert_eq!(
         std::fs::read_to_string(&workspace_file).expect("read workspace"),
         "user data"
@@ -1051,7 +1035,6 @@ fn a_published_fake_cli_is_ready_without_logging_the_probe_argument() {
     let temp = tempfile::tempdir().expect("tempdir");
     let log = temp.path().join("docker-ready.log");
     std::fs::write(&log, "").expect("seed log");
-    // The helper has already probed readiness by the time it returns here.
     let fake = write_fake_docker(temp.path(), "docker-ready", &log, "ok");
 
     let after_probe = std::fs::read_to_string(&log).expect("read log");
@@ -1060,7 +1043,6 @@ fn a_published_fake_cli_is_ready_without_logging_the_probe_argument() {
         "the readiness argument must never reach the argv log: {after_probe}"
     );
 
-    // The published fixture is a real, reaped executable.
     let ready = std::process::Command::new(&fake)
         .arg(READY_ARG)
         .output()
@@ -1071,7 +1053,6 @@ fn a_published_fake_cli_is_ready_without_logging_the_probe_argument() {
         "the readiness branch must exit before logging"
     );
 
-    // Normal behaviour is unchanged: stop and rm still append their argv.
     for verb in ["stop", "rm"] {
         let output = std::process::Command::new(&fake)
             .arg(verb)
@@ -1201,8 +1182,6 @@ async fn legacy_ensure_still_enters_docker_for_a_workspace_owner() {
         workspace_binding_id: 42,
     };
 
-    // The guard is scoped to environment owners: a legacy workspace owner still
-    // reaches Docker even though the fake CLI cannot complete a real ensure.
     let _ = backend.ensure_runner(&owner, temp.path(), false).await;
 
     let logged = std::fs::read_to_string(&log).expect("read log");

@@ -1,14 +1,7 @@
-//! Owner-scoped private-service gateway endpoints (issue 749 P2b).
-//!
 //! One implementation, seven declared operations. The methods are separate
 //! functions because the generated document must describe each one
 //! individually; they all refuse the same things and relay through the same
 //! path, so there is exactly one behaviour to reason about.
-//!
-//! The caller never names a target. There is no user-supplied manager id, no
-//! user-supplied host, and no user-supplied port anywhere on this path: the
-//! environment's immutable manager binding is the only destination, and the
-//! agent's own address is chosen on the manager side.
 
 use axum::{
     body::Body,
@@ -30,11 +23,6 @@ use super::{
     bounds::bounded_service_request, relay::relay_service_request,
 };
 
-/// Declare one relayed method with its own documented operation.
-///
-/// `utoipa` registers a single method per `path` attribute, so a shared
-/// implementation with seven entry points is what keeps the generated
-/// document faithful instead of silently documenting only the last method.
 macro_rules! relayed_method {
     ($handler:ident, $verb:ident, $upper:ident) => {
         #[utoipa::path(
@@ -78,7 +66,6 @@ relayed_method!(execution_environment_service_delete, delete, DELETE);
 relayed_method!(execution_environment_service_head, head, HEAD);
 relayed_method!(execution_environment_service_options, options, OPTIONS);
 
-/// Bind every relayed method onto one route.
 pub fn service_route() -> axum::routing::MethodRouter<AppState> {
     axum::routing::get(execution_environment_service_get)
         .post(execution_environment_service_post)
@@ -89,7 +76,6 @@ pub fn service_route() -> axum::routing::MethodRouter<AppState> {
         .options(execution_environment_service_options)
 }
 
-/// The one behaviour every relayed method shares.
 async fn serve_service_request(
     state: AppState,
     headers: HeaderMap,
@@ -123,12 +109,6 @@ async fn serve_service_request(
     .await
 }
 
-/// Resolve the optional relay scope from the environment's stored identity.
-///
-/// An unscoped environment needs no scope headers and keeps the bearer-only
-/// path. A scoped environment requires the same authenticated scope headers as
-/// scoped provision and must name the stored binding; a header-selected
-/// binding never changes the stored target.
 async fn scope_relay_auth(
     state: &AppState,
     headers: &HeaderMap,
@@ -157,7 +137,6 @@ async fn scope_relay_auth(
 }
 
 /// Read the caller's expected generation fence.
-///
 /// Required on every service request: without it the relay would have no
 /// generation to fence the stream against, and admitting one anyway would
 /// reopen the invalidate race this design exists to close.
@@ -174,10 +153,8 @@ fn presented_generation(headers: &HeaderMap) -> Result<i64, AppError> {
 }
 
 /// Map a bounds refusal to its documented status.
-///
 /// The message names the rule, never the offending value, so a refusal
 /// cannot be used to probe the relay's internals.
-///
 /// An over-bound body is a size refusal, not a malformed request: the
 /// published contract answers 413 for a well-formed length above the relay
 /// bound while a missing or unparseable `Content-Length` stays 400. The
@@ -204,10 +181,6 @@ fn refuse_bounds(refusal: BoundsRefusal) -> AppError {
 const BODY_TOO_LARGE_MESSAGE: &str = "declared body length exceeds the relay bound";
 
 /// Render the 413 size refusal.
-///
-/// Returned directly because the shared error type carries no size variant
-/// and this phase may not widen it; the shape is exactly what every other
-/// error on this path produces.
 fn body_too_large_response() -> Response {
     use axum::response::IntoResponse;
     (

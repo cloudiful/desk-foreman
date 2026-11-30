@@ -1,6 +1,3 @@
-//! Owner-verification tests (issue 740 P1, durable barrier in 742 P1,
-//! `#[cfg(test)]`).
-//!
 //! Every success acknowledgment and destructive command requires matching
 //! owner/environment/generation labels: foreign or malformed labels refuse
 //! before stop/rm and never record a durable stop barrier, and reused or
@@ -214,8 +211,6 @@ mod owner_cases {
             "one environment must share one lock"
         );
 
-        // Behaviour, not pointer identity: while one generation holds the
-        // environment lock, another generation cannot acquire it.
         let guard = generation0
             .try_lock()
             .expect("environment lock starts free");

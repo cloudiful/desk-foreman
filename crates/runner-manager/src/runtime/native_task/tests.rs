@@ -1,7 +1,3 @@
-//! Native-task materialization behaviour tests (issue 753 P2b).
-//!
-//! Non-root and filesystem only: roots, ownership, byte-exactness and replay.
-
 use std::fs;
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
 
@@ -38,7 +34,6 @@ async fn an_unavailable_uid_fails_closed() {
 
 #[tokio::test]
 async fn a_missing_permissive_symlinked_or_foreign_root_is_refused() {
-    // Missing.
     let missing = root().join("absent");
     let request = request(&[("a.txt", "a")]);
     assert!(
@@ -48,7 +43,6 @@ async fn a_missing_permissive_symlinked_or_foreign_root_is_refused() {
             .is_err()
     );
 
-    // Permissive.
     let permissive = root();
     fs::set_permissions(&permissive, fs::Permissions::from_mode(0o755)).expect("mode");
     assert!(
@@ -70,7 +64,6 @@ async fn a_missing_permissive_symlinked_or_foreign_root_is_refused() {
             .is_err()
     );
 
-    // An injected expected uid exercises the foreign-root rule without chown.
     let foreign = root();
     let foreign_store =
         NativeTaskStore::with_uid_source(Some(foreign), UidSource::Fixed(current_uid() + 1));
@@ -104,7 +97,6 @@ async fn materialization_is_byte_exact_and_owner_only() {
         fs::read_to_string(tree.join("dir/a.txt")).expect("read"),
         "hello"
     );
-    // UTF-8 content is stored byte-exactly.
     assert_eq!(
         fs::read(tree.join("b.txt")).expect("read"),
         "wörld".as_bytes()
@@ -114,7 +106,6 @@ async fn materialization_is_byte_exact_and_owner_only() {
     assert_eq!(meta.permissions().mode() & 0o777, 0o600);
     let dir_meta = fs::symlink_metadata(&tree).expect("stat");
     assert_eq!(dir_meta.permissions().mode() & 0o777, 0o700);
-    // The journal is owner-only and records the prepared phase.
     let journal = fs::read_to_string(task_dir.join("journal.json")).expect("journal");
     assert!(journal.contains("prepared"), "{journal}");
     assert!(
@@ -168,7 +159,6 @@ async fn a_bundle_that_does_not_match_the_request_is_refused_before_any_write() 
     let root = root();
     let store = store(&root);
     let request = request(&[("a.txt", "a")]);
-    // A different bundle than the announced identity.
     assert!(
         store
             .materialize(&request, &bundle_of(&[("a.txt", "different")]))

@@ -1,13 +1,8 @@
-//! Opening and driving one relayed request (issue 749 P2b).
-//!
-//! The order here is the whole safety argument, so it is stated once:
-//!
 //! 1. bounds are checked before anything is opened;
 //! 2. the owner-scoped row is read and the fences checked;
 //! 3. the stream is admitted to the manager's tunnel;
 //! 4. the row is read *again* and the stream's generation cutoff is re-checked;
 //! 5. only then is the opening frame written.
-//!
 //! Steps 3 and 4 together close the race where a stop or invalidation
 //! commits between the caller's read and the tunnel write: either the
 //! generation cutoff moved, or the second read disagrees, and the stream is
@@ -78,7 +73,6 @@ pub(super) async fn relay_service_request(
         })
         .map_err(map_admission_error)?;
 
-    // Re-check before the tunnel hears anything about this request.
     if let Err(error) = recheck_fence(
         pool,
         application_id,
@@ -127,10 +121,6 @@ pub(super) async fn relay_service_request(
     relay_response(call, responses).await
 }
 
-/// Read the owner-scoped row once more and re-check the admitted generation.
-///
-/// The cutoff catches a committed mutation already seen by the registry, and
-/// the row catches one whose cancellation callback has not run yet.
 async fn recheck_fence(
     pool: &PgPool,
     application_id: i64,
@@ -160,8 +150,6 @@ async fn recheck_fence(
     validate_service_scope(pool, application_id, environment_id, scope_auth).await
 }
 
-/// Forward the caller's body to the agent side, slice by slice.
-///
 /// A client that stops sending leaves the stream short of its declared
 /// length, which the ticket refuses to close; the ticket's own drop then
 /// cancels the stream, so a dropped body never reaches the agent described as

@@ -1,12 +1,7 @@
-//! Owner-scoped admission for the private-service gateway (issue 749 P2b).
-//!
 //! Admission reads exactly one owner-scoped row and turns it into a decision.
 //! The row selects no user, no volume and no credential: the only facts the
 //! gateway is allowed to know are the fences it must check and the manager it
 //! must reach.
-//!
-//! The decision is deliberately pure so it can be tested without a database,
-//! and the database read around it stays thin enough to read in one go.
 
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -23,15 +18,11 @@ use crate::{
     error::AppError,
 };
 
-/// What admission decided, for a caller that has been let through.
 #[derive(Clone, Debug)]
 pub struct ServiceAdmission {
-    /// The manager this environment is immutably bound to. It is never
-    /// taken from the request.
     pub manager_id: i64,
 }
 
-/// Why one environment may not serve right now.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FenceOutcome {
     /// Ready, bound, and both fences agree with the caller's header.
@@ -45,8 +36,6 @@ pub enum FenceOutcome {
     NotServable,
 }
 
-/// Decide from one owner-scoped row whether this request may be served.
-///
 /// `presented_generation` is the caller's expected fence, not an identity: it
 /// must equal both the authorized generation and the provisioned candidate.
 pub fn fence_outcome(row: &ServiceEnvironment, presented_generation: i64) -> FenceOutcome {
@@ -60,9 +49,6 @@ pub fn fence_outcome(row: &ServiceEnvironment, presented_generation: i64) -> Fen
 }
 
 /// Map a refusal to its HTTP outcome.
-///
-/// A foreign and an unknown environment are both absent, so this cannot be
-/// used to learn whether an identifier exists.
 pub fn refuse_admission(outcome: FenceOutcome) -> AppError {
     match outcome {
         FenceOutcome::Servable => {
@@ -77,8 +63,6 @@ pub fn refuse_admission(outcome: FenceOutcome) -> AppError {
     }
 }
 
-/// Authenticated workspace scope carried from the handler onto the relay.
-///
 /// Deliberately not `Debug`: the lease owner is caller proof and must never
 /// reach a log, a formatted error, or the tunnel.
 pub(super) struct ScopeRelayAuth {
@@ -87,9 +71,6 @@ pub(super) struct ScopeRelayAuth {
     pub(super) lease_owner: String,
 }
 
-/// Pure comparison of an environment's stored scope with the authenticated
-/// scope and the fresh binding row.
-///
 /// An unscoped environment must carry no scope auth. A scoped environment
 /// requires an auth for the same application and the stored binding, plus a
 /// fresh binding whose explicit lease the shared validator accepts.
@@ -124,10 +105,6 @@ pub(super) fn validate_service_scope_request(
     .map_err(|_| scope_denied())
 }
 
-/// Re-read the stored scope and its fresh binding, then validate them.
-///
-/// The environment read is owner-scoped and the binding is read by the stored
-/// id, never by a header-selected id, so a request cannot change the target.
 pub(super) async fn validate_service_scope(
     pool: &PgPool,
     application_id: i64,
@@ -155,8 +132,6 @@ fn scope_denied() -> AppError {
 }
 
 /// Read the owner-scoped row and admit or refuse.
-///
-/// `presented_generation` is the caller's header, never an identity.
 pub(super) async fn admit_service_request(
     pool: &PgPool,
     application_id: i64,

@@ -1,12 +1,10 @@
 //! Atomic write-lease takeover with cancel-before-commit quiescence.
-//!
 //! Extracted from `workspace_bindings` to keep each file cohesive and under
 //! the repository's 400-line cap. This module owns the handover state
 //! machine: row-locked classification (`SELECT ... FOR UPDATE`), the
 //! bounded cancellation wait, and the commit gate. Basic binding CRUD and
 //! the fenced-write lock stay in `workspace_bindings`; callers keep using
 //! `queries::` re-exports so no handler changes are needed.
-//!
 //! `force` bypasses only the staleness check; the `expected_owner`
 //! compare-and-swap is always enforced. Foreign handovers run the caller
 //! cancellation (session kills plus Docker container removal via
@@ -28,13 +26,10 @@ use crate::db::types::{
 pub enum TakeoverOutcome {
     /// The takeover (or same-owner idempotent renew) committed.
     Success {
-        /// Post-update binding row from the UPDATE ... RETURNING.
         binding: WorkspaceBindingResponse,
         /// Pre-update lease owner (None when the binding had no lease).
         previous_owner: Option<String>,
-        /// Pre-update `write_lease_acquired_at`.
         previous_acquired_at: Option<DateTime<Utc>>,
-        /// Pre-update `write_lease_expires_at`.
         previous_expires_at: Option<DateTime<Utc>>,
         /// True when a foreign lease was displaced; false for same-owner
         /// idempotent renews.
@@ -59,13 +54,11 @@ pub enum TakeoverOutcome {
         current: WorkspaceLeaseStatusRow,
         cancellation: WorkspaceLeaseCancellationOutcome,
     },
-    /// The binding does not exist.
     NotFound,
 }
 
 /// Server-controlled bound for the cancellation/quiescence wait that runs
 /// while the takeover transaction holds the binding row lock.
-///
 /// The runner broker waits up to `RUNNER_JOB_TIMEOUT_SECS` (3660s) for a
 /// manager result; without this bound a slow or disconnected runner
 /// manager would pin the row for about an hour and block every fenced
@@ -77,7 +70,6 @@ pub const TAKEOVER_CANCELLATION_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Await the takeover cancellation future under
 /// [`TAKEOVER_CANCELLATION_TIMEOUT`].
-///
 /// Success and logical failure pass through unchanged. A timeout maps to a
 /// failed [`WorkspaceLeaseCancellationOutcome`] (attempted, not succeeded)
 /// so the caller rolls back with `QuiescenceFailed` and the identical
@@ -109,7 +101,6 @@ pub(crate) async fn await_takeover_cancellation_with_timeout(
 }
 
 /// Atomic, stale-guarded write-lease takeover with explicit force support.
-///
 /// Uses an explicit Postgres transaction with `SELECT ... FOR UPDATE`
 /// to lock the active binding row before classification, then runs the
 /// conditional UPDATE that reassigns the lease. The lock closes the
@@ -117,17 +108,10 @@ pub(crate) async fn await_takeover_cancellation_with_timeout(
 /// approach cannot close against concurrent acquire/renew/takeover,
 /// because Postgres `EvalPlanQual` does not refresh CTE snapshot
 /// values.
-///
-/// The stale guard uses the database clock (`db_now` returned by the
-/// lock query) rather than the application clock, so the threshold is
-/// evaluated against the same time source as the existing acquire and
-/// renew statements.
-///
 /// `force` is a backward-compatible opt-in for user-confirmed takeover of
 /// a live lease. It bypasses only the staleness check; the
 /// `expected_owner` compare-and-swap is still enforced. Callers must set
 /// `force` solely from explicit user confirmation.
-///
 /// Quiescence is part of the handover, not a post-commit side effect: on
 /// a foreign takeover the caller-supplied `cancel` future runs while the
 /// row lock is still held, and the lease UPDATE commits only when
@@ -135,14 +119,12 @@ pub(crate) async fn await_takeover_cancellation_with_timeout(
 /// A failed cancellation rolls back without transferring the lease, so
 /// the caller must not resume the new run and may safely retry the
 /// identical request. Same-owner renews never run `cancel`.
-///
 /// Bounded cancellation: the `cancel` future runs under
 /// [`TAKEOVER_CANCELLATION_TIMEOUT`] while the row lock is held. Without
 /// a bound a slow or unavailable runner manager pins the binding row for
 /// up to `RUNNER_JOB_TIMEOUT_SECS` (3660s), blocking every fenced write
 /// for the binding. A timeout maps to `QuiescenceFailed` with no lease
 /// change, so the identical request is safe to retry.
-///
 /// Classification:
 ///   * `new_owner` already holds the lease      -> idempotent renew,
 ///     `took_over_foreign = false`, no session cancellation.
@@ -165,10 +147,6 @@ pub async fn acquire_workspace_write_lease_takeover(
     force: bool,
     cancel: impl Future<Output = WorkspaceLeaseCancellationOutcome>,
 ) -> anyhow::Result<TakeoverOutcome> {
-    // Pre-transaction probe: distinguishes "binding does not exist"
-    // (404) from "binding exists but is not active" (409 with
-    // reason=not_active). The probe is non-locking; the authoritative
-    // state is locked below.
     let probe: Option<WorkspaceLeaseStatusRow> = sqlx::query_as::<_, WorkspaceLeaseStatusRow>(
         include_str!("../sql/read_workspace_write_lease_for_takeover.sql"),
     )
@@ -319,9 +297,6 @@ pub(crate) enum TakeoverDecision {
     Conflict(TakeoverConflictReason),
 }
 
-/// Pure classifier for the takeover decision. Kept as a free function so
-/// the stale timestamp semantics can be unit-tested without a database.
-///
 /// `force` bypasses only the staleness check for a foreign lease that
 /// matches `expected_owner`. The CAS itself is never bypassed: a force
 /// request with a mismatched `expected_owner`, with no lease, or against
@@ -365,8 +340,6 @@ pub(crate) fn classify_takeover(
     }
 }
 
-/// Pure commit gate for the takeover handover.
-///
 /// A foreign takeover may commit only when binding-scoped runner
 /// cancellation/quiescence succeeded. Same-owner renews never displace
 /// another writer, so they are unaffected by the cancellation outcome.

@@ -1,14 +1,8 @@
-//! Wire shapes for immutable task input seeds (issue 753 P2a).
-//!
 //! A seed request carries only the fence and the authorized files: a bounded
 //! list of relative POSIX paths and their UTF-8 contents. Nothing here accepts
 //! a host path, a canonical root, a Git remote, a base commit, a manager, a
 //! credential or an application id, and unknown fields are denied at every
 //! level so a caller cannot smuggle one in.
-//!
-//! Content is intentionally an authorized artifact, not log material: it
-//! crosses the API because that is the point of the endpoint, and it is never
-//! written to a log or an error message.
 
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;

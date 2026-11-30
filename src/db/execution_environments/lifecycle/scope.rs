@@ -1,6 +1,3 @@
-//! Scoped provision/replace authority, guards and manager affinity
-//! (issue 1180).
-//!
 //! Scoped lifecycle admission is only reachable through an authenticated scope
 //! authority and a fresh bound write lease. Everything here runs inside the
 //! caller's existing lifecycle transaction under the environment row lock; the
@@ -30,12 +27,6 @@ pub(crate) struct ScopedBinding {
     pub(crate) lease_expires_at: DateTime<Utc>,
 }
 
-/// One potential-writer manager group for the bound workspace.
-///
-/// `authorizes` is the grouped positive-admission boolean: true only when every
-/// observation in the group is running, freshly observed and backed by an
-/// enabled/online/fresh manager. A stale, offline, disabled, unknown or
-/// orphaned group is retained and blocks without authorizing.
 #[derive(Debug, sqlx::FromRow)]
 pub(crate) struct LiveScopeManager {
     pub(crate) runner_manager_id: Option<i64>,
@@ -43,9 +34,6 @@ pub(crate) struct LiveScopeManager {
     pub(crate) authorizes: bool,
 }
 
-/// Read the stored scope and, when present, lock and validate the fresh bound
-/// binding under the caller's transaction.
-///
 /// The stored-scope read reuses the checked row projection rather than
 /// widening the lifecycle row. A stored scope requires an authority with the
 /// exact same binding and an explicit lease that the shared validator accepts
@@ -109,10 +97,6 @@ pub(crate) async fn authorize_scope(
     }))
 }
 
-/// Run the fresh binding-level guards, resolve the single usable manager
-/// observation and prove no binding session is live before a scoped new
-/// intent.
-///
 /// The caller must have already proven the environment's own state absent or
 /// replaced, so its own anchor never blocks here. No select-manager fallback
 /// exists on the scoped path. The bounded session observation runs under the
@@ -164,8 +148,6 @@ async fn find_live_scope_managers(
     .await?)
 }
 
-/// Pick the one potential-writer group that may authorize a scoped intent.
-///
 /// Exactly one group is required and it must authorize. A group whose manager
 /// id is absent or nonpositive, whose root does not byte-equal the freshly
 /// locked binding root, or whose manager differs from an existing assignment

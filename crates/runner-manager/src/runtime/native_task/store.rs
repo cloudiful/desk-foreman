@@ -1,5 +1,3 @@
-//! The native-task materializer (issue 753 P2b).
-//!
 //! One store per manager. It owns the optional trusted root, the effective-uid
 //! source, and a per-task serial mutex so two durable preparations for the same
 //! task can never both publish. It is filesystem only: no container, no port,
@@ -20,8 +18,6 @@ use super::tree;
 use crate::config::RunnerManagerConfig;
 use crate::runtime::execution_environment::service::host_identity::UidSource;
 
-/// Fixed diagnostic when preparation is not configured.
-///
 /// Deliberately constant and secret-free: the control plane maps any failed
 /// preparation to an `uncertain` task, so the message only has to be stable
 /// and non-disclosing.
@@ -34,10 +30,6 @@ pub(crate) struct NativeTaskStore {
     locks: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
 }
 
-/// A task workspace held under the store's per-task mutex.
-///
-/// The filesystem layout stays private to this backend module; callers can
-/// inspect or transition the journal only through the checked operations below.
 pub(crate) struct LockedNativeTaskWorkspace {
     layout: TaskLayout,
     task_dir_present: bool,
@@ -45,7 +37,6 @@ pub(crate) struct LockedNativeTaskWorkspace {
 }
 
 impl NativeTaskStore {
-    /// Build the store from manager configuration.
     pub(crate) fn from_config(config: &RunnerManagerConfig) -> Self {
         Self {
             root: config.native_task_root.clone(),
@@ -54,11 +45,6 @@ impl NativeTaskStore {
         }
     }
 
-    /// Build a store with an explicit root and uid source (test only).
-    ///
-    /// The uid source is only reachable through this type, so a test can
-    /// simulate an unavailable or different owner without any way to weaken
-    /// the production path.
     #[cfg(test)]
     pub(crate) fn with_uid_source(root: Option<PathBuf>, uid_source: UidSource) -> Self {
         Self {
@@ -78,8 +64,6 @@ impl NativeTaskStore {
             bail!(UNSUPPORTED);
         };
 
-        // Reapply the shared path, size, ordering and digest contract before a
-        // path reaches the filesystem or any content is written.
         let seed = verify_bundle(seed, request)?;
 
         let uid = self.uid_source.effective_uid()?;
@@ -119,8 +103,6 @@ impl NativeTaskStore {
                 if !existing.same_identity(&desired) {
                     bail!("the native task journal describes a different materialization");
                 }
-                // A replay validates the published tree and returns the proof
-                // without rewriting anything.
                 tree::validate_published_tree(
                     &layout.tree_dir,
                     &seed.files,
@@ -130,8 +112,6 @@ impl NativeTaskStore {
                 return Ok(proof(request));
             }
             Some(existing) if existing.phase == JournalPhase::Preparing => {
-                // Never wipe and never start a fresh checkout: an interrupted
-                // preparation needs explicit reconciliation.
                 bail!(
                     "an interrupted native task preparation is retained at {} and requires explicit reconciliation",
                     layout.task_dir.display()
@@ -149,8 +129,6 @@ impl NativeTaskStore {
             None => {}
         }
 
-        // Persist the preparing journal before any file content so a crash is
-        // always attributable.
         let mut preparing = desired.clone();
         preparing.phase = JournalPhase::Preparing;
         journal::write_preparing(&layout.journal_path, &preparing, uid)?;
@@ -178,7 +156,6 @@ impl NativeTaskStore {
         self.uid_source.effective_uid()
     }
 
-    /// Lock and validate one already-materialized task workspace.
     pub(crate) async fn lock_workspace(
         &self,
         environment_id: &str,
@@ -201,7 +178,6 @@ impl NativeTaskStore {
         })
     }
 
-    /// Lock a task path for stop without creating missing workspace directories.
     pub(crate) async fn lock_workspace_for_stop(
         &self,
         environment_id: &str,
@@ -245,7 +221,6 @@ impl NativeTaskStore {
         })
     }
 
-    /// Reserve the per-task serialization mutex.
     fn lock_for(&self, task_dir: &Path) -> Arc<tokio::sync::Mutex<()>> {
         let key = task_dir.to_string_lossy().to_string();
         let mut locks = self.locks.lock().expect("native task lock map");
@@ -262,8 +237,6 @@ impl LockedNativeTaskWorkspace {
         &self.layout.tree_dir
     }
 
-    /// Validate identity and only the top-level manager-owned roots for stop.
-    /// Descendants may contain task-written files and are never traversed.
     pub(crate) fn stop_journal(
         &self,
         expected: &Journal,
@@ -329,7 +302,6 @@ fn validate_owned_directory_if_present(path: &Path, uid: u32) -> anyhow::Result<
     }
 }
 
-/// The typed proof the control plane matches against its sealed seed.
 fn proof(request: &PrepareNativeTaskRequest) -> NativeTaskPreparedResult {
     NativeTaskPreparedResult {
         task_id: request.task_id,
@@ -340,7 +312,6 @@ fn proof(request: &PrepareNativeTaskRequest) -> NativeTaskPreparedResult {
     }
 }
 
-/// Require the fetched bundle to equal the sealed metadata.
 fn verify_bundle(
     seed: &SeedBundle,
     request: &PrepareNativeTaskRequest,

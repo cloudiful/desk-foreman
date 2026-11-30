@@ -1,5 +1,3 @@
-//! Admin API for metadata-first workspace Git upstreams (issue 1180 P27).
-//!
 //! Responses expose only alias, target metadata, `enabled` and
 //! `has_credential`. Audit payloads stay equally narrow; plaintext credentials
 //! and ciphertext never enter a response, an audit row or a log line.

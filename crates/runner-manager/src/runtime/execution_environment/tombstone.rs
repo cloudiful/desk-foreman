@@ -1,5 +1,3 @@
-//! Durable execution-environment generation barrier (issue 742 P1).
-//!
 //! Persists, per environment and derived only from the environment UUID, a
 //! monotonic generation high-water plus an optional stopped generation. The
 //! barrier survives store reopen and manager restart so a late ensure can
@@ -22,12 +20,9 @@ const MAX_BARRIER_BYTES: u64 = 4096;
 
 static TMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
-/// Durable per-environment generation barrier.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct EnvironmentBarrier {
-    /// Highest generation ever persisted by an ensure or stop attempt.
     pub(crate) high_water: i64,
-    /// Highest generation durably closed by a stop barrier.
     pub(crate) stopped_generation: Option<i64>,
 }
 
@@ -40,14 +35,11 @@ struct BarrierRecord {
     stopped_generation: Option<i64>,
 }
 
-/// Durable barrier store rooted in one dedicated state directory.
 pub(crate) struct TombstoneStore {
     root: PathBuf,
 }
 
 impl TombstoneStore {
-    /// Open the store for one environment. Only the validated environment
-    /// UUID selects the directory; no request-supplied path is accepted.
     pub(crate) fn open(state_dir: &Path, environment_id: &str) -> anyhow::Result<Self> {
         if state_dir.as_os_str().is_empty() {
             anyhow::bail!("execution environment state directory is empty");
@@ -69,7 +61,6 @@ impl TombstoneStore {
         Ok(Self { root })
     }
 
-    /// Resolve a retained barrier without creating or repairing its directory.
     pub(crate) fn open_existing(state_dir: &Path, environment_id: &str) -> anyhow::Result<Self> {
         if state_dir.as_os_str().is_empty() {
             anyhow::bail!("execution environment state directory is empty");
@@ -264,7 +255,6 @@ pub(crate) fn ensure_generation_admissible(
     Ok(())
 }
 
-/// Monotonically raise the high-water to include an attempted generation.
 pub(crate) fn advance_high_water(
     barrier: EnvironmentBarrier,
     generation: i64,
@@ -275,7 +265,6 @@ pub(crate) fn advance_high_water(
     }
 }
 
-/// Monotonically record durable stop intent for one generation.
 pub(crate) fn record_stopped(barrier: EnvironmentBarrier, generation: i64) -> EnvironmentBarrier {
     EnvironmentBarrier {
         high_water: barrier.high_water.max(generation),

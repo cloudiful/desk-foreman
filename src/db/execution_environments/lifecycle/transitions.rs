@@ -1,6 +1,3 @@
-//! Environment transition updates for the lifecycle orchestration (issue 742
-//! P3).
-//!
 //! Each helper is a single owner-scoped statement run on the caller's
 //! transaction under the environment row lock. They only move the environment
 //! between checked lifecycle states or supersede an obsolete ensure row; none
@@ -14,7 +11,6 @@ use crate::db::task_runtime::{JobDisposition, TaskRuntime};
 
 use super::types::LifecycleEnvironment;
 
-/// Bind the manager if unset and record the provision candidate.
 pub(crate) async fn provision_update(
     tx: &mut Transaction<'_, Postgres>,
     application_id: i64,
@@ -34,8 +30,6 @@ pub(crate) async fn provision_update(
     .await?)
 }
 
-/// First stop: increment the authorization generation once and mark
-/// `stopping`.
 pub(crate) async fn begin_stop(
     tx: &mut Transaction<'_, Postgres>,
     application_id: i64,
@@ -53,7 +47,6 @@ pub(crate) async fn begin_stop(
     .await?)
 }
 
-/// Recovery stop: mark `stopping` without another generation increment.
 pub(crate) async fn resume_stop(
     tx: &mut Transaction<'_, Postgres>,
     application_id: i64,
@@ -71,7 +64,6 @@ pub(crate) async fn resume_stop(
     .await?)
 }
 
-/// Mark a `starting` environment `ready` after a matching ensure success.
 pub(crate) async fn mark_ready(
     tx: &mut Transaction<'_, Postgres>,
     application_id: i64,
@@ -87,7 +79,6 @@ pub(crate) async fn mark_ready(
     .await?)
 }
 
-/// Record a confirmed stop proof and mark `replaced`.
 pub(crate) async fn mark_replaced(
     tx: &mut Transaction<'_, Postgres>,
     application_id: i64,
@@ -107,7 +98,6 @@ pub(crate) async fn mark_replaced(
     .await?)
 }
 
-/// Downgrade a `stopping` environment to `uncertain` after an unconfirmed stop.
 pub(crate) async fn mark_uncertain(
     tx: &mut Transaction<'_, Postgres>,
     application_id: i64,
@@ -123,7 +113,6 @@ pub(crate) async fn mark_uncertain(
     .await?)
 }
 
-/// Admit a replacement: consume the proof and advance the candidate.
 pub(crate) async fn replace_update(
     tx: &mut Transaction<'_, Postgres>,
     application_id: i64,
@@ -141,7 +130,6 @@ pub(crate) async fn replace_update(
     .await?)
 }
 
-/// Supersede matching obsolete ensure rows with an explicit stop-proof result.
 pub(crate) async fn supersede_ensure_jobs(
     tx: &mut Transaction<'_, Postgres>,
     runtime: &TaskRuntime,

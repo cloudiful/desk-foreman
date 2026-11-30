@@ -1,13 +1,8 @@
-//! Immutable authorized task input snapshot (issue 753 P2a).
-//!
 //! An authenticated application seals the bounded initial files it authorized
 //! for an admitted task, and can read that snapshot back for later manager
 //! consumption. The snapshot is immutable: there is no overwrite or delete
 //! path, and the content digest deliberately excludes the task id and the
 //! authorization generation so the same content hashes identically anywhere.
-//!
-//! This phase stores bytes in the control plane only. It dispatches no job,
-//! marks nothing running, materializes no checkout and mounts nothing.
 
 mod bounds;
 mod queries;
@@ -25,7 +20,6 @@ pub use types::{
 };
 
 /// Seal (or idempotently replay) one immutable input snapshot.
-///
 /// `plan` must come from [`plan_task_seed`], so the limits and path rules are
 /// already proven when the transaction opens. A state refusal leaves nothing
 /// written; the whole seal is one transaction.
@@ -48,8 +42,6 @@ pub async fn seal_native_task_seed(
     .await
 }
 
-/// The sealed snapshot's identity for `task_id`, if it exists.
-///
 /// Lock-held helper for preparation completion: the manager's ack must match
 /// exactly this digest, count and byte total.
 pub(crate) async fn find_native_task_seed_identity(
@@ -66,11 +58,6 @@ pub(crate) async fn find_native_task_seed_identity(
     }))
 }
 
-/// True when a sealed snapshot header exists for `task_id`.
-///
-/// Lock-held helper for the preparation scheduler: it runs on the caller's
-/// already-locked transaction, so a preparation is never enqueued without an
-/// input to materialize.
 pub(crate) async fn find_native_task_seed_header(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     task_id: uuid::Uuid,
@@ -78,7 +65,6 @@ pub(crate) async fn find_native_task_seed_header(
     Ok(queries::find_seed_header(tx, task_id).await?.is_some())
 }
 
-/// Read one owned task's sealed snapshot, with its contents.
 pub async fn find_native_task_seed(
     pool: &PgPool,
     application_id: i64,
@@ -88,10 +74,6 @@ pub async fn find_native_task_seed(
     read::read(pool, application_id, environment_id, task_id).await
 }
 
-/// The seed identity a preparation advertises to the manager.
-///
-/// Owner-scoped: the environment and task are locked first, so a foreign or
-/// absent resource is simply `None`.
 #[derive(Clone, Debug)]
 pub struct PreparationSeed {
     pub workspace_binding_id: i64,
@@ -100,7 +82,6 @@ pub struct PreparationSeed {
     pub total_bytes: u32,
 }
 
-/// Resolve the preparation seed identity for one owned task, if it exists.
 pub async fn preparation_seed_identity(
     pool: &sqlx::PgPool,
     application_id: i64,
@@ -133,12 +114,6 @@ pub async fn preparation_seed_identity(
     }))
 }
 
-/// The sealed seed of one preparation job, for its assigned manager.
-///
-/// Every fact is checked before content is read: the job is a live
-/// `prepare_native_task` claim assigned to `manager_id`, and its task is still
-/// `preparing` on the environment generation the job targeted. Anything else is
-/// a not-found, so a foreign or expired job discloses nothing.
 pub async fn preparation_seed_for_manager(
     pool: &sqlx::PgPool,
     manager_id: i64,

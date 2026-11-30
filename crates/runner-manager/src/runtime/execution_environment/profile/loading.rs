@@ -1,14 +1,10 @@
 //! Trusted profile loading from process env (issue 749 P1).
-//!
 //! Every setting is optional, and loading never fails: a missing optional
 //! value leaves the profile unset for ensure and an explicitly malformed
 //! value is retained as a degraded profile. An optional configuration
 //! mistake therefore can never break manager startup, and there is never a
 //! silent fallback to a default that would let a container start without
 //! its trusted command or state working directory.
-//!
-//! The command and working directory are handed to the focused parsers,
-//! which own their own bounds and redacted reasons.
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -65,8 +61,6 @@ pub(super) fn load_from_env() -> ExecutionEnvironmentProfile {
             .as_deref(),
         &state_mount_target,
     );
-    // All four private-service settings travel together; a partial set is a
-    // degraded profile rather than a half-enabled feature.
     let service = parse_service_profile(ServiceProfileEnv {
         network: std::env::var("RUNNER_EXECUTION_ENVIRONMENT_SERVICE_NETWORK")
             .ok()

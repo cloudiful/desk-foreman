@@ -1,6 +1,3 @@
-//! Path derivation and root validation for native-task checkouts
-//! (issue 753 P2b).
-//!
 //! Configured roots are inspected component by component with `symlink_metadata`.
 //! Every manager-owned descendant is then checked for its expected uid, type
 //! and private mode before it is opened or reused.
@@ -17,26 +14,16 @@ pub(crate) const TREE_DIR_MODE: u32 = 0o700;
 /// Mode a materialized file must carry.
 pub(crate) const TREE_FILE_MODE: u32 = 0o600;
 
-/// The resolved directory layout of one task checkout.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct TaskLayout {
-    /// `<root>/<environment_uuid>`.
     pub(crate) environment_dir: PathBuf,
-    /// `<root>/<environment_uuid>/<task_uuid>`.
     pub(crate) task_dir: PathBuf,
-    /// `<task_dir>/tree`, the published checkout.
     pub(crate) tree_dir: PathBuf,
-    /// `<task_dir>/.staging`, the unpublished candidate tree.
     pub(crate) staging_dir: PathBuf,
-    /// `<task_dir>/journal.json`, the durable identity/phase record.
     pub(crate) journal_path: PathBuf,
 }
 
 /// Parse one trusted UUID used as a directory name.
-///
-/// Both the environment id and the task id are already typed by the durable
-/// job; re-parsing here means a malformed value can never become a path
-/// component.
 pub(crate) fn trusted_uuid_dir(value: &str) -> anyhow::Result<String> {
     let parsed = Uuid::parse_str(value)
         .map_err(|_| anyhow::anyhow!("native task path component is not a UUID: {value:?}"))?;
@@ -60,8 +47,6 @@ pub(crate) fn layout(
     })
 }
 
-/// Validate an absolute configured root and every path component leading to it.
-///
 /// Ancestors must be real directories, never symlinks. The configured root
 /// itself must exist, be owned by `uid`, and have exactly mode 0700. It is
 /// never created or repaired.
@@ -105,8 +90,6 @@ pub(crate) fn validate_root(root: &Path, uid: u32) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Create `directory` owner-only when it is absent, then validate it.
-///
 /// An existing directory is validated as-is: a permissive or foreign directory
 /// is refused, never silently tightened.
 pub(crate) fn ensure_private_dir(directory: &Path, uid: u32) -> anyhow::Result<()> {
@@ -136,7 +119,6 @@ pub(crate) fn ensure_private_dir(directory: &Path, uid: u32) -> anyhow::Result<(
     }
 }
 
-/// Validate that an existing entry is a real manager-owned 0700 directory.
 pub(crate) fn validate_private_dir(directory: &Path, uid: u32) -> anyhow::Result<()> {
     let metadata = fs::symlink_metadata(directory).map_err(|error| {
         anyhow::anyhow!(
@@ -165,10 +147,6 @@ pub(crate) fn validate_private_dir(directory: &Path, uid: u32) -> anyhow::Result
     Ok(())
 }
 
-/// Validate a published task tree root after execution may have edited it.
-///
-/// Replays check only this owned mount root and the journal; task-created
-/// descendants are deliberately not compared with the original seed.
 pub(crate) fn validate_owned_tree_root(directory: &Path, uid: u32) -> anyhow::Result<()> {
     let metadata = fs::symlink_metadata(directory)
         .map_err(|error| anyhow::anyhow!("failed to inspect the native task tree root: {error}"))?;
@@ -183,7 +161,6 @@ pub(crate) fn validate_owned_tree_root(directory: &Path, uid: u32) -> anyhow::Re
 }
 
 /// Refuse a path that is not a regular, manager-owned private file.
-///
 /// A hard link is also refused: `nlink` greater than one means the inode is
 /// reachable from somewhere this manager did not create.
 pub(crate) fn refuse_link_or_irregular(path: &Path, uid: u32) -> anyhow::Result<()> {

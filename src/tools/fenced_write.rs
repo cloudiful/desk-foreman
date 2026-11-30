@@ -1,5 +1,4 @@
 //! Transaction-scoped write fence for mutating tools.
-//!
 //! Extracted from `shared.rs` to keep each file under the 400-cap.
 //! Re-exported via `crate::tools::shared::{FencedWrite, admit_workspace_write}`
 //! so existing callers keep working.
@@ -11,7 +10,6 @@ use crate::{
 };
 
 /// Transaction-scoped write fence for mutating tools.
-///
 /// Admission locks the binding row
 /// ([`crate::db::workspace_bindings::lock_workspace_binding_for_write`])
 /// and checks the locked fresh row instead of the authentication-time
@@ -24,7 +22,6 @@ use crate::{
 /// workspace-SDK file operations such as `apply_patch` as well as
 /// runner-backed writes. Dropping the guard without [`FencedWrite::commit`]
 /// rolls the lock back.
-///
 /// Database failures surface as internal errors so they are never confused
 /// with a lease or lifecycle denial.
 pub struct FencedWrite<'a> {
@@ -32,7 +29,6 @@ pub struct FencedWrite<'a> {
 }
 
 /// Admit a mutating tool call under the write fence.
-///
 /// Actors without a binding (including an unbound user workspace) need no
 /// fence and return an empty guard without touching the database. Any bound
 /// workspace locks its binding row and revalidates the locked fresh row:

@@ -161,7 +161,6 @@ async fn prepare_workspace_scope_returns_a_held_guard_and_second_prepare_is_busy
         "a busy fence must not reach backend quiescence"
     );
 
-    // The held guard blocks same-binding ordinary RPC but allows a sibling.
     let same = service.clone();
     let blocked = tokio::time::timeout(Duration::from_millis(100), async move {
         same.run_command(command(5)).await
