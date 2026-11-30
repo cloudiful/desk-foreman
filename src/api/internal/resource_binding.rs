@@ -1,5 +1,3 @@
-//! Internal resource workspace binding resolution.
-//!
 //! One bodyless endpoint that resolves the application-scoped active binding
 //! of a resource workspace. It delegates to the shared find-or-create
 //! resolver, so a replay returns the same binding identity, and it never sets,

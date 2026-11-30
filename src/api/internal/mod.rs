@@ -1,5 +1,3 @@
-//! Internal API surface.
-//!
 //! Endpoint implementations are split across focused sibling modules:
 //!   * [`lease`]          - acquire/release/takeover/status handlers
 //!   * [`resource_binding`] - lease-free binding identity resolution
@@ -7,10 +5,6 @@
 //!   * [`application`]    - capability introspection and git sync
 //!   * [`execution_environments`] - durable environment ensure/invalidate
 //!   * [`shared`]         - application actor + binding resolution helpers
-//!
-//! Each handler module re-exports its `pub` functions so the OpenAPI
-//! registration in [`super::super::openapi`] can pick them up without
-//! touching the router implementation here.
 
 pub(super) mod application;
 pub(super) mod execution_environments;
@@ -28,7 +22,6 @@ pub(super) mod workspace_principal;
 pub(super) mod workspace_tools;
 
 pub(super) use application::application_capabilities;
-/// Every relayed method, bound onto the gateway's single route.
 use execution_environments::service_route;
 
 pub(super) use execution_environments::tasks::{

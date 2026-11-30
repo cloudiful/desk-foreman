@@ -1,8 +1,3 @@
-//! Test-only fake runner for takeover cancellation tests.
-//!
-//! Extracted from `lease_helpers.rs` to keep each file under the 400-line
-//! cap. Only compiled in test builds.
-
 use std::{
     path::PathBuf,
     sync::{
@@ -26,9 +21,6 @@ use crate::{
     runner::{RunnerBroker, RunnerFuture, RunnerService},
 };
 
-/// Records every `list_sessions` / `cancel_session` call so tests can
-/// assert that the takeover helper only touches sessions owned by the
-/// target binding and tolerates per-session failures without aborting.
 #[derive(Default)]
 pub(crate) struct FakeRunnerService {
     pub(crate) sessions: Mutex<Vec<RunnerSessionStatus>>,

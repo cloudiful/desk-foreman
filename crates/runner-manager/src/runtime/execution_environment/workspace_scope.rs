@@ -1,6 +1,3 @@
-//! Scoped private-service workspace derivation and validation
-//! (issue 1180 P18R3).
-//!
 //! The stored environment scope names one workspace binding and a bounded
 //! relative path. Everything else — local root, host mount source, state
 //! root, image and service profile — is derived here from trusted manager
@@ -17,7 +14,6 @@ use crate::config::RunnerManagerConfig;
 use crate::runtime::docker::DockerRunnerBackend;
 use crate::runtime::execution_environment::ExecutionEnvironmentProfile;
 
-/// A fully validated scoped private-service launch plan.
 pub(crate) struct ScopedServicePlan {
     pub(crate) workspace_binding_id: i64,
     pub(crate) local_root: PathBuf,
@@ -28,7 +24,6 @@ pub(crate) struct ScopedServicePlan {
     pub(crate) user_spec: String,
 }
 
-/// Derive and validate one scoped plan from the held config snapshot.
 pub(crate) fn derive_scoped_service_plan(
     config: &RunnerManagerConfig,
     profile: &ExecutionEnvironmentProfile,

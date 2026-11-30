@@ -1,6 +1,3 @@
-//! Durable barrier + reservation integration tests (issue 742 P1,
-//! `#[cfg(test)]`).
-//!
 //! Drives real ensure/stop through the fake-Docker harness to prove the
 //! durable generation barrier survives a reopened store and stops a late or
 //! lower ensure from reaching Docker, and that a missing root, a

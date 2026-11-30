@@ -1,6 +1,5 @@
 //! Cancellation, teardown and refusal wire tests (issue 749 P2d,
 //! `#[cfg(test)]`).
-//!
 //! Shares the [`super::wire_tests`] rig: fake control plane plus loopback
 //! agent with a real stored credential. Every frame carries its own stream
 //! identifier, so cancellation targets exactly one stream and delayed frames
@@ -15,11 +14,8 @@ mod tests {
     use super::super::wire_plane::plane::{decode_text, fresh_id};
     use super::super::wire_tests::tests::{Event, Rig, next_event};
 
-    /// Quiet window past the agent's 500ms second-chunk delay: a live
-    /// stream would speak inside it, a cancelled one never does.
     const QUIET: Duration = Duration::from_millis(800);
 
-    /// Read one event, or `None` when the peer stays quiet.
     async fn quiet_event(rig: &mut Rig) -> Option<Event> {
         tokio::time::timeout(QUIET, next_event(rig)).await.ok()
     }
@@ -30,7 +26,6 @@ mod tests {
         let slow = fresh_id();
         rig.plane.send_open(slow, "GET", "v1/sse", 0).await;
         rig.plane.send_request_end(slow).await;
-        // Head plus first chunk prove the stream is serving.
         let mut got_data = false;
         for _ in 0..4 {
             match next_event(&mut rig).await {
@@ -45,8 +40,6 @@ mod tests {
         }
         assert!(got_data);
         rig.plane.send_cancel(slow).await;
-        // The cancelled stream sends nothing more, yet the tunnel lives:
-        // a fresh stream serves a full 200 afterwards.
         assert!(
             quiet_event(&mut rig).await.is_none(),
             "a cancelled stream must go quiet"
@@ -89,8 +82,6 @@ mod tests {
             Event::Head(_) => {}
             other => panic!("expected the SSE head, got {other:?}"),
         }
-        // Tear the socket down mid-serve: the drive returns and the agent
-        // observes the dropped reply.
         let Rig {
             manager,
             plane,
@@ -127,7 +118,6 @@ mod tests {
             }
             other => panic!("a reused identifier must be refused, got {other:?}"),
         }
-        // The first stream still assembles and serves its 200.
         rig.plane.send_request_end(stream).await;
         loop {
             match next_event(&mut rig).await {
@@ -149,14 +139,11 @@ mod tests {
         let stream = fresh_id();
         rig.plane.send_open(stream, "POST", "v1/echo", 1).await;
         rig.plane.send_data(stream, b"ab").await;
-        // Per-stream failure carries the offending identifier; the tunnel
-        // stays up for unrelated streams.
         match tokio::time::timeout(Duration::from_secs(10), next_event(&mut rig)).await {
             Ok(Event::Error(id, _)) => assert_eq!(id, stream),
             Ok(other) => panic!("an oversized body must fail its stream, got {other:?}"),
             Err(_) => panic!("an oversized body must fail fast with an attributed error"),
         }
-        // A fresh stream still serves afterwards.
         let fresh = fresh_id();
         rig.plane.send_open(fresh, "POST", "v1/echo", 2).await;
         rig.plane.send_data(fresh, b"hi").await;
@@ -185,7 +172,6 @@ mod tests {
         let mut rig = Rig::start().await;
         let first = fresh_id();
         let second = fresh_id();
-        // No RequestEnd yet for either: both assemble in parallel.
         rig.plane.send_open(first, "POST", "v1/echo", 2).await;
         rig.plane.send_open(second, "POST", "v1/echo", 2).await;
         rig.plane.send_data(first, b"hi").await;

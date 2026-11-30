@@ -1,5 +1,3 @@
-//! Replacement orchestration (issue 742 P3, scoped in issue 1180 P8).
-//!
 //! One owner-scoped transaction: a replacement is admitted only when the
 //! caller's fences match the stored authorization generation, provision
 //! candidate and consumed stop proof, the proof row is still a confirmed stop
@@ -30,7 +28,6 @@ use super::types::{
 };
 
 /// Admit (or idempotently replay) one replacement.
-///
 /// Keeps the legacy unscoped signature. A stored workspace-scoped environment
 /// is refused even on an identical replay because no authority is supplied.
 pub async fn replace_execution_environment(
@@ -78,8 +75,6 @@ pub async fn replace_execution_environment_scoped(
         return Err(LifecycleError::NotFound);
     };
 
-    // Resolve the stored scope and, when present, lock and validate the fresh
-    // bound binding before any replay or intent decision.
     let scope_binding = scope::authorize_scope(
         &mut tx,
         application_id,
@@ -88,8 +83,6 @@ pub async fn replace_execution_environment_scoped(
     )
     .await?;
 
-    // Same-token replay of an identical replacement intent returns the original
-    // operation unchanged.
     if let Some(existing) =
         find_job_by_token(&mut tx, application_id, environment_id, operation_token).await?
     {
@@ -128,7 +121,6 @@ pub async fn replace_execution_environment_scoped(
         return Err(LifecycleError::ProofMismatch);
     }
     if environment.generation <= proof_generation {
-        // The new candidate must strictly exceed the stopped candidate.
         return Err(LifecycleError::ProofMismatch);
     }
     let Some(manager_id) = environment.assigned_manager_id else {
@@ -149,9 +141,6 @@ pub async fn replace_execution_environment_scoped(
         return Err(LifecycleError::ProofMismatch);
     }
 
-    // No active stop (pending/claimed) and no unresolved ensure blocker may
-    // survive a replacement. A prior uncertain stop is already resolved by the
-    // confirmed proof above and its history is kept.
     let jobs = load_jobs(&mut tx, application_id, environment_id).await?;
     if jobs.iter().any(stop_is_active) {
         return Err(LifecycleError::UnresolvedBlockers);
@@ -160,10 +149,6 @@ pub async fn replace_execution_environment_scoped(
         return Err(LifecycleError::UnresolvedBlockers);
     }
 
-    // A scoped replacement may only continue an environment whose own state is
-    // `replaced`, on the exact observed manager and root, with the binding-level
-    // guards clear. No self-exclusion is needed: the proven `replaced` state
-    // never matches the busy anchor set.
     let manager_id = match &scope_binding {
         Some(binding) => {
             if environment.state != LIFECYCLE_STATE_REPLACED {

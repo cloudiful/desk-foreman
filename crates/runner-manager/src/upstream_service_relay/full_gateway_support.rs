@@ -1,5 +1,3 @@
-//! Full-gateway test support (issue 749 P2d, `#[cfg(test)]`).
-//!
 //! Isolated per-test PostgreSQL, real DF router state, and fixture setup
 //! for the whole-wire proof. Each test creates its own database from
 //! `DF_ENV_TEST_DATABASE_URL` and drops it afterwards; the shared database
@@ -30,8 +28,6 @@ pub(crate) mod support {
     pub use super::super::full_gateway_db::db::IsolatedDb;
     use uuid::Uuid;
 
-    /// Fake runner that never provisions: the relay path must succeed
-    /// without touching it.
     pub struct NoopRunner;
 
     impl RunnerService for NoopRunner {
@@ -72,7 +68,6 @@ pub(crate) mod support {
         }
     }
 
-    /// Build DF router state backed by the isolated pool.
     pub async fn test_state(pool: PgPool) -> AppState {
         let runner: Arc<dyn RunnerService> = Arc::new(NoopRunner);
         let broker_pool = pool.clone();
@@ -124,7 +119,6 @@ pub(crate) mod support {
         }
     }
 
-    /// Spawn the real DF router on an ephemeral port.
     pub async fn spawn_df(state: AppState) -> (String, tokio::task::JoinHandle<()>) {
         let router = desk_foreman::api::router().with_state(state);
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
@@ -139,7 +133,6 @@ pub(crate) mod support {
         (format!("http://{addr}"), handle)
     }
 
-    /// Create one application plus bearer token.
     pub async fn create_app(pool: &PgPool, name: &str) -> (i64, String) {
         let app = desk_foreman::db::queries::create_application(
             pool,
@@ -176,7 +169,6 @@ pub(crate) mod support {
         (app.application_id, token)
     }
 
-    /// Create an enabled runner manager plus bearer token.
     pub async fn create_manager(pool: &PgPool, name: &str) -> (i64, String) {
         use desk_foreman::db::types::CreateRunnerManagerRequest;
         let (record, token) = desk_foreman::db::queries::create_runner_manager(

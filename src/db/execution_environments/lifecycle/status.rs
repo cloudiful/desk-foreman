@@ -1,5 +1,3 @@
-//! Status reconciliation (issue 742 P3).
-//!
 //! One owner-scoped transaction reconciles persisted evidence for one
 //! environment and returns the lifecycle descriptor. It never dispatches: the
 //! row lock only covers the short reconciliation, and every fact comes from
@@ -25,7 +23,6 @@ use super::types::{
     operation_descriptor,
 };
 
-/// Reconcile persisted evidence and return the lifecycle descriptor.
 pub async fn execution_environment_status(
     pool: &PgPool,
     runtime: &TaskRuntime,
@@ -85,8 +82,6 @@ pub async fn execution_environment_status(
             {
                 environment = updated;
             }
-            // Supersede obsolete ensure records matching this proof. Repeated
-            // reconciliation is a no-op once they are terminal.
             supersede_ensure_jobs(
                 &mut tx,
                 runtime,
@@ -126,7 +121,6 @@ pub async fn execution_environment_status(
         }
     }
 
-    // Reload so the returned operation reflects any supersede just applied.
     let jobs = load_jobs(&mut tx, application_id, environment_id).await?;
     tx.commit().await?;
 

@@ -172,8 +172,6 @@ async fn build_workspace_git(
     )))
 }
 
-/// Builds the native Git capability claims for a shell dispatch. The subject
-/// is the binding's stored subject, which can differ from the real caller.
 pub(crate) fn capability_claims(
     actor: &ActorContext,
     binding: &crate::db::types::WorkspaceBindingResponse,

@@ -1,6 +1,3 @@
-//! Stop-path fake-Docker tests (issue 739 P1, durable barrier in 742 P1,
-//! `#[cfg(test)]`).
-//!
 //! Proves confirmed stop only after inspect proves `exited`/`dead`/`removed`
 //! or positively identified absence, with transport/parse/timeout/permission
 //! failures never confirming. The durable stop barrier is written before the
@@ -70,8 +67,6 @@ mod stop_cases {
         support::backend_with_cli(&fake.to_string_lossy())
     }
 
-    /// Fake with a real container id that reports `exited` until `rm` marks it
-    /// removed, after which both id and name inspections report absence.
     fn exited_until_removed_backend(
         temp: &Path,
         name: &str,
@@ -189,8 +184,6 @@ mod stop_cases {
             "positively absent must confirm with no destructive command, got: {logged}"
         );
         assert!(!logged.contains("volume rm"), "volume must survive stop");
-        // Absent observation still durably records the stop barrier before
-        // confirming.
         let barrier = support::read_barrier(&state).expect("absent stop must persist barrier");
         assert_eq!(barrier["stopped_generation"], serde_json::json!(0));
     }
@@ -439,8 +432,6 @@ mod stop_cases {
             support::inspect_json("running", &owner.stable_key(), support::ENV_ID, "2"),
         )
         .expect("inspect");
-        // Inspect always reports a matching running owner; every destructive
-        // command fails, so stop must error without any confirmation.
         let script = format!(
             "#!/bin/bash\necho \"$@\" >> \"{}\"\nif [ \"$1\" = \"inspect\" ]; then\n  cat \"{}\"\n  exit 0\nfi\nif [ \"$1\" = \"stop\" ]; then\n  echo \"stop failed\" >&2\n  exit 1\nfi\nif [ \"$1\" = \"rm\" ]; then\n  echo \"rm failed\" >&2\n  exit 1\nfi\nexit 0\n",
             log.display(),

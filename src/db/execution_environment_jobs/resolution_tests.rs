@@ -1,9 +1,3 @@
-//! Unit tests for ack resolution (issue 742 P2, `#[cfg(test)]`).
-//!
-//! Proves the exact owner/generation/container/state invariants without a
-//! database: consistent success, uncertain non-success, and every
-//! inconsistent shape.
-
 #[cfg(test)]
 mod resolution_cases {
     use chrono::Utc;
@@ -171,7 +165,6 @@ mod resolution_cases {
             }
         }
 
-        // `removed` is explicitly not an accepted confirmation.
         let removed = ok_result(json!(StopExecutionEnvironmentAck {
             owner: owner(0),
             container_name: owner(0).container_name(),

@@ -1,5 +1,3 @@
-//! State probe argv and behaviour tests (issue 749 P1, `#[cfg(test)]`).
-//!
 //! Proves the probe runs as the exact non-root owner inside the exact
 //! owner container and working directory, that a failing or hanging probe
 //! fails closed without acknowledging `running`, and that a failure never
@@ -370,8 +368,6 @@ mod state_probe_cases {
         );
         let fake = support::write_executable(temp.path(), "docker-fake", &script);
         let backend = support::backend_with_cli(&fake.to_string_lossy());
-        // A profile that cannot create anything at all: no command, no
-        // working directory, no ownership.
         let mut profile = support::disabled_profile(&support::state_dir(temp.path()));
         profile.command = TrustedCommand::Unset;
         profile.state_workdir = TrustedStateWorkdir::Unset;

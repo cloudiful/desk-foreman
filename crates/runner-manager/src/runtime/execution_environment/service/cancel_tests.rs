@@ -1,9 +1,3 @@
-//! Cancellation-registry tests (issue 749 P2c, `#[cfg(test)]`).
-//!
-//! No Docker, no network: what these prove is that a stop wakes exactly the
-//! streams it should, that a woken stream observes the wake even before its
-//! first poll, and that a repeated cancel wakes nothing twice.
-
 #[cfg(test)]
 mod cancel_cases {
     use super::super::cancel::ServiceCancelRegistry;

@@ -109,7 +109,6 @@ pub(crate) mod harness {
                 Ok(read) => body.extend_from_slice(&raw[..read]),
             }
         }
-        // Returns false when the peer left mid-reply.
         async fn write_all(
             socket: &mut tokio::net::TcpStream,
             bytes: &[u8],
@@ -139,9 +138,6 @@ pub(crate) mod harness {
                 return;
             }
             let _ = socket.flush().await;
-            // Close-delimited body: the manager reads until EOF. Wait
-            // briefly for an early close so an abandoned reply observes a
-            // disconnect instead of looking cleanly finished.
             let mut probe = [0u8; 1];
             match tokio::time::timeout(
                 std::time::Duration::from_millis(500),
@@ -185,7 +181,6 @@ pub(crate) mod harness {
         }
     }
 
-    /// Minimal base64 encoder for the expected `Authorization` value.
     pub fn base64_encode(input: &[u8]) -> String {
         const ALPHABET: &[u8; 64] =
             b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";

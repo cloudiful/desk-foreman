@@ -56,12 +56,7 @@ pub struct RunnerManagerConfig {
     pub docker_host: Option<String>,
     pub runtime_class: Option<String>,
     /// Explicit trusted root for native-task checkouts.
-    ///
-    /// Explicit local root for native-task checkouts. `None` disables
-    /// preparation; it never falls back to a workspace root.
     pub native_task_root: Option<PathBuf>,
-    /// Optional daemon-visible root used only by native-task bind mounts.
-    /// It is never inferred from either local root.
     pub native_task_host_root: Option<PathBuf>,
 }
 

@@ -1,8 +1,3 @@
-//! Takeover cancellation regression tests (no live runner).
-//!
-//! Extracted from `lease_helpers.rs` to keep each file under the 400-line
-//! cap. Uses the fake runner in `lease_test_support`.
-
 use std::sync::Arc;
 
 use runner_protocol::{
@@ -216,9 +211,6 @@ async fn cancellation_fails_when_sessions_remain_after_cancel() {
             &'a self,
             request: CancelSessionRequest,
         ) -> RunnerFuture<'a, anyhow::Result<RunnerSessionStatus>> {
-            // Report success without removing the session, simulating a
-            // runner that acknowledges the cancel but leaves execution
-            // running. Verification must catch the leftover session.
             Box::pin(async move {
                 let sessions = self.inner.sessions.lock().await;
                 let session = sessions

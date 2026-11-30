@@ -25,11 +25,6 @@ pub async fn require_admin(
     Ok(actor)
 }
 
-/// Applies the shared-engine control decision to an already verified actor.
-///
-/// The decision uses the actor's current user record and does not consult
-/// workspace token or server ceilings, matching the existing control-plane
-/// behavior.
 pub fn ensure_control_action(
     state: &AppState,
     actor: &ActorContext,

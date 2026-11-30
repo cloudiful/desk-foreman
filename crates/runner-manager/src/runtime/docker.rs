@@ -21,17 +21,12 @@ pub struct DockerRunnerBackend {
     pub(crate) manager_id: String,
     pub(crate) reporter: Arc<RunnerLifecycleReporter>,
     pub(crate) observed: Mutex<HashMap<String, runner_protocol::RunnerLifecycleEvent>>,
-    /// Last container id whose first Running observation the control plane
-    /// acknowledged, keyed by owner. A changed id re-acknowledges.
     pub(crate) reported: Mutex<HashMap<String, Option<String>>>,
     /// Serializes container create/start reconciliation per owner so concurrent
     /// first requests cannot race on `docker run --name <same-name>`.
     pub(crate) runner_locks: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     pub(crate) last_active: Mutex<HashMap<String, Instant>>,
     pub(crate) active_ops: Mutex<HashMap<String, usize>>,
-    /// Wakes live relayed service streams when `stop` persists a stopped
-    /// generation. Network bookkeeping only: the durable barrier stays the
-    /// authority on what may serve.
     pub(crate) service_cancel: ServiceCancelRegistry,
     /// Filesystem materializer for native-task checkouts. Disabled when no
     /// trusted root is configured; it never falls back to a workspace root.
@@ -59,7 +54,6 @@ impl DockerRunnerBackend {
         })
     }
 
-    /// Wakes live relayed streams of one environment after a committed stop.
     pub(crate) fn service_cancel(&self) -> &ServiceCancelRegistry {
         &self.service_cancel
     }
@@ -102,16 +96,10 @@ impl DockerRunnerBackend {
             let exact_mount =
                 metadata.workspace_source.as_deref() == Some(host_workspace_root.as_path());
             if metadata.manager_id.as_deref() == Some(self.manager_id.as_str()) && same_owner {
-                // The current manager's existing container is reused only when
-                // it already mounts the exact expected child; never start a
-                // wide or foreign layout.
                 if !exact_mount {
                     anyhow::bail!("{}", incompatible_workspace_mount(&container_name));
                 }
             } else if metadata.manager_id.is_none() && same_owner {
-                // A legacy same-owner container may still recreate, but only
-                // when its inspected mount is exactly the expected child.
-                // Any other mount is incompatible and left untouched.
                 if !exact_mount
                     || !super::docker_lifecycle::legacy_workspace_mount_matches(
                         &config,
@@ -188,7 +176,6 @@ impl DockerRunnerBackend {
     }
 
     /// Bounded container termination for lease-takeover quiescence.
-    ///
     /// Stops and removes the task-owned runner container (`docker stop` +
     /// `docker rm`, with `rm -f` fallback inside `stop_and_remove`). This
     /// is the real Docker execution stop: killing the local `docker exec`
@@ -247,7 +234,6 @@ impl DockerRunnerBackend {
     }
 
     /// Bounded Docker invocation for execution-environment operations.
-    ///
     /// Reuses `bounded_command_output`, so a deadline kills and reaps the
     /// spawned Docker CLI before returning instead of dropping an orphaned
     /// process. Additive: legacy `docker_output`/`docker_status` semantics
@@ -489,9 +475,6 @@ pub(super) fn docker_host_env(config: &RunnerManagerConfig) -> Vec<(String, Stri
         .unwrap_or_default()
 }
 
-/// Resolves the `--user` spec for runner containers from the workspace
-/// directory ownership as seen by runner-manager, so the container process can
-/// write to the bind-mounted workspace without running as root.
 #[cfg(unix)]
 pub(super) fn workspace_owner_user_spec(host_workspace_root: &Path) -> anyhow::Result<String> {
     use std::os::unix::fs::MetadataExt;

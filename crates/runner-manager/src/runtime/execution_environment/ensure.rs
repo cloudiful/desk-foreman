@@ -1,6 +1,5 @@
 //! Idempotent environment ensure (issue 739 P1, bounded in 740 P1,
 //! durable-barriered in 742 P1).
-//!
 //! Serializes on the environment id, refuses creation when any other
 //! generation is running or unknown, and never deletes a container to
 //! force an ensure through. Every success acknowledgment requires
@@ -8,7 +7,6 @@
 //! runs inside one monotonic operation deadline. Docker label scans are a
 //! guard, not an atomic distributed lock: multiple managers still need
 //! durable affinity/CAS in a later phase.
-//!
 //! A dedicated persistent state root adds a durable, cross-process layer:
 //! under a per-environment file reservation the manager refuses a
 //! closed/lower generation from the durable barrier before any Docker
@@ -16,7 +14,6 @@
 //! lower generation either. The reservation is released only on an
 //! ordinary operation exit, so a crash or cancellation leaves it for
 //! explicit operator recovery.
-//!
 //! A running acknowledgment is stronger than "the container reports
 //! running" (issue 749 P1). The trusted command and state working
 //! directory are validated before any disk or Docker work, and every
@@ -46,7 +43,6 @@ use crate::runtime::backend::ExpectedOwnContainer;
 use crate::runtime::docker::DockerRunnerBackend;
 
 /// Idempotent ensure for one `(environment_id, generation)`.
-///
 /// Fails closed when the profile is disabled, when volume ownership, the
 /// trusted command, or the dedicated state root is not explicit, when the
 /// owner is malformed, when a durable barrier already closed the
@@ -89,9 +85,6 @@ pub async fn ensure_execution_environment(
     let deadline = profile.operation_deadline()?;
     let state_dir = profile.ensure_state_dir()?;
     let credentials = ServiceCredentialStore::new(state_dir);
-    // The scoped path holds one config read snapshot for the whole operation;
-    // derivation, launch and identity checks all use it and never reacquire
-    // the backend config lock.
     let config_guard = if scoped_request {
         let budget = deadline.remaining()?;
         let guard = tokio::time::timeout(budget, backend.config.read())
@@ -131,9 +124,6 @@ pub async fn ensure_execution_environment(
             )
         })?;
 
-    // Cross-process reservation. The file lock serializes disk read/modify
-    // and the whole Docker operation, so two cooperating managers sharing
-    // one state root cannot ensure/stop the same environment at once.
     deadline.remaining_ms()?;
     let manager_id = backend.manager_id.clone();
     let file_lock = EnvFileLock::acquire(&store.lock_path(), lock_holder_token(&manager_id))?;
@@ -150,9 +140,6 @@ pub async fn ensure_execution_environment(
         store.save(advance_high_water(barrier, generation))?;
         deadline.remaining_ms()?;
 
-        // Durable state volume plus the one scoped workspace bind; no other
-        // workspace mount is ever derived. Invoked through the fake harness in
-        // tests, never as a live CLI here.
         let volume_argv = argv::build_volume_create_argv(&volume_name, &environment_id);
         let volume_output = backend
             .docker_output_owned(volume_argv, Some(deadline.remaining_ms()?), None)
@@ -170,9 +157,6 @@ pub async fn ensure_execution_environment(
             );
         }
 
-        // A fresh named volume is root-owned. Before the non-root helper or
-        // any state probe starts, align only this environment's own derived
-        // `/state` root with the already validated helper uid:gid.
         if let (Some(plan), Some(helper)) = (scoped_plan.as_ref(), helper.as_ref()) {
             let ownership_argv = argv::build_scoped_state_ownership_argv(
                 &volume_name,

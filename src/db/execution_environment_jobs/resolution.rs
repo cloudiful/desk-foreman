@@ -1,11 +1,3 @@
-//! Pure result evaluation for durable environment jobs (issue 742 P2).
-//!
-//! Given one durable row and one manager-reported result, decide whether the
-//! ack is a consistent terminal success, a valid non-success outcome that must
-//! block as `uncertain`, or an inconsistent ack that mutates nothing. No store
-//! access happens here, so the owner/generation/container/state invariants are
-//! unit-testable in isolation.
-
 use runner_protocol::{
     EnsureExecutionEnvironmentAck, RunnerJobResult, RunnerOwner, StopExecutionEnvironmentAck,
     execution_environment as protocol,
@@ -13,15 +5,10 @@ use runner_protocol::{
 
 use super::types::{ExecutionEnvironmentJob, ExecutionEnvironmentJobResult};
 
-/// Wire job kind the manager executes for an `ensure` record.
 pub(crate) const ENSURE_WIRE_KIND: &str = "ensure_execution_environment";
-/// Wire job kind the manager executes for a `stop` record.
 pub(crate) const STOP_WIRE_KIND: &str = "stop_execution_environment";
-/// Wire job kind the manager executes for a native-task preparation record.
 pub(crate) const PREPARE_WIRE_KIND: &str = "prepare_native_task";
-/// Wire job kind the manager executes to start a prepared native task.
 pub(crate) const START_NATIVE_WIRE_KIND: &str = "start_native_task";
-/// Wire job kind for a task-linked stop row.
 pub(crate) const STOP_NATIVE_WIRE_KIND: &str = "stop_native_task";
 
 /// States a positive stop confirmation may report. `removed` is deliberately
@@ -33,11 +20,9 @@ const ACCEPTED_CONFIRMED_STOP_STATES: [&str; 3] = ["absent", "exited", "dead"];
 /// so no secret can reach the record.
 const UNCERTAIN_OPERATION_DIAGNOSTIC: &str =
     "assigned runner manager reported a failed execution environment operation";
-/// Fixed, redacted diagnostic persisted when a stop cannot be confirmed.
 const UNCERTAIN_STOP_DIAGNOSTIC: &str =
     "assigned runner manager could not confirm the execution environment stop";
 
-/// The exact environment owner a durable row targets.
 pub(crate) fn environment_job_owner(row: &ExecutionEnvironmentJob) -> RunnerOwner {
     RunnerOwner::ExecutionEnvironment {
         environment_id: row.environment_id.to_string(),
@@ -60,20 +45,13 @@ pub(crate) fn environment_job_wire_kind(
     }
 }
 
-/// Evaluation of one manager-reported result against its durable row.
 #[derive(Debug)]
 pub(crate) enum EnvironmentJobResolution {
-    /// Consistent terminal success; persist as `succeeded`.
     Succeeded(ExecutionEnvironmentJobResult),
-    /// A valid non-success transport outcome; persist as `uncertain` with a
-    /// fixed redacted diagnostic.
     Uncertain(ExecutionEnvironmentJobResult, &'static str),
-    /// Malformed or inconsistent ack; mutate nothing.
     Inconsistent(&'static str),
 }
 
-/// Pure evaluation of one manager result against its durable row.
-///
 /// `expected_workspace_binding_id` is the immutable stored scope of the
 /// environment for an ensure job, and `None` for an unscoped environment or a
 /// non-ensure job. An ensure ack must carry exactly that scope.

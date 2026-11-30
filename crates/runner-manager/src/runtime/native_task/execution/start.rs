@@ -23,7 +23,6 @@ use crate::{
     },
 };
 
-/// Start one prepared task on its original execution-environment manager.
 pub(crate) async fn start_native_task(
     backend: &DockerRunnerBackend,
     profile: &ExecutionEnvironmentProfile,

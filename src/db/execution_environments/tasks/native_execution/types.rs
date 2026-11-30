@@ -11,7 +11,6 @@ pub struct TaskExecutionRequest {
     pub operation_token: String,
 }
 
-/// Public internal descriptor for one task-linked durable operation.
 #[derive(Clone, Debug)]
 pub struct NativeTaskOperationDescriptor {
     pub environment_id: Uuid,
@@ -26,7 +25,6 @@ pub struct NativeTaskOperationDescriptor {
     pub(crate) stop_disposition: Option<NativeTaskStopDisposition>,
 }
 
-/// Internal relay-cancellation effect of a task stop transaction.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum NativeTaskStopDisposition {
     Admitted { cancel_through_generation: i64 },

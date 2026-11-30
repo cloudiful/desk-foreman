@@ -105,7 +105,6 @@ impl RunnerBackend for ProfiledDockerBackend {
     }
 }
 
-/// Execute one typed native-task execution job through the manager's shared backend.
 pub(super) async fn execute_job(
     backend: &dyn RunnerBackend,
     job: &RunnerJob,

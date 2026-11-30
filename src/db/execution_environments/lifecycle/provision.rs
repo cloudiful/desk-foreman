@@ -1,5 +1,3 @@
-//! First-provision orchestration (issue 742 P3, scoped in issue 1180 P8).
-//!
 //! One owner-scoped transaction: expire overdue jobs, lock the environment
 //! row, reconcile a same-token replay, refuse a duplicate candidate, bind a
 //! manager on first provision only (never reassigning), record the candidate
@@ -26,8 +24,6 @@ use super::types::{
     EnvironmentOperationDescriptor, ScopedCall, environment_descriptor, operation_descriptor,
 };
 
-/// Admit one provision for `(application_id, environment_id)`.
-///
 /// Keeps the legacy unscoped signature. A stored workspace-scoped environment
 /// is refused even on an identical replay because no authority is supplied.
 pub async fn provision_execution_environment(
@@ -71,8 +67,6 @@ pub async fn provision_execution_environment_scoped(
         return Err(LifecycleError::NotFound);
     };
 
-    // Resolve the stored scope and, when present, lock and validate the fresh
-    // bound binding before any replay or intent decision.
     let scope_binding = scope::authorize_scope(
         &mut tx,
         application_id,
@@ -81,8 +75,6 @@ pub async fn provision_execution_environment_scoped(
     )
     .await?;
 
-    // A same-token replay of an identical ensure intent returns the original
-    // operation unchanged; anything else under that token is a conflict.
     if let Some(existing) =
         find_job_by_token(&mut tx, application_id, environment_id, operation_token).await?
     {

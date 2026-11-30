@@ -1,14 +1,8 @@
-//! Lock-held and sealed-snapshot queries (issue 753 P2a).
-//!
-//! Every helper runs on an already-open transaction. Static SQL lives under
-//! `src/sql/execution_environments/tasks/seeds/`.
-
 use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 
 use super::types::{SeedFile, TaskSeedRow};
 
-/// The sealed snapshot header for one task, if it exists.
 pub(super) async fn find_seed_header(
     tx: &mut Transaction<'_, Postgres>,
     task_id: Uuid,
@@ -22,7 +16,6 @@ pub(super) async fn find_seed_header(
     .await?)
 }
 
-/// Insert one snapshot header. `None` means a racing seal already won.
 pub(super) async fn insert_seed_header(
     tx: &mut Transaction<'_, Postgres>,
     task_id: Uuid,
@@ -60,7 +53,6 @@ pub(super) async fn insert_seed_file(
     Ok(())
 }
 
-/// The sealed files of one snapshot, in canonical path order.
 pub(super) async fn find_seed_files(
     tx: &mut Transaction<'_, Postgres>,
     task_id: Uuid,

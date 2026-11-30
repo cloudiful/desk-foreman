@@ -1,6 +1,5 @@
 //! Atomic lifecycle transitions for durable environment-operation records
 //! (issue 741 P1).
-//!
 //! Claim and complete are single-statement compare-and-set updates; expiry
 //! fails closed. Every statement scopes application and environment together so
 //! a foreign owner pair cannot mutate anything. Static SQL lives under
@@ -19,11 +18,7 @@ use crate::db::task_runtime::{JobDisposition, TaskRuntime};
 /// Outcome of an atomic claim.
 #[derive(Debug)]
 pub enum ClaimOutcome {
-    /// The caller became the single claimant.
     Claimed(ExecutionEnvironmentJob),
-    /// The job is not claimable by this manager (wrong manager, already
-    /// claimed, expired, terminal, unknown, or foreign). `current` is the
-    /// caller's own row when one exists, never another owner's.
     NotClaimable {
         current: Option<ExecutionEnvironmentJob>,
     },
@@ -45,7 +40,6 @@ pub enum CompleteOutcome {
 }
 
 /// Atomically claim a pending job for its assigned manager.
-///
 /// Exactly one concurrent caller wins; the loser sees `NotClaimable` with the
 /// post-winner row. Expired or terminal jobs never claim, and no reclaim of
 /// claimed/uncertain jobs exists. The claim and the durable task of the job
@@ -90,7 +84,6 @@ pub async fn claim_execution_environment_job(
 }
 
 /// Atomically complete a claimed job as its assigned claimant.
-///
 /// The update matches job id, owner pair, token, assigned manager, `claimed`
 /// state and an unexpired deadline; anything else mutates nothing. A terminal
 /// replay returns the existing outcome only when state, result and error
@@ -185,8 +178,6 @@ pub async fn complete_execution_environment_job(
     }
 }
 
-/// The environment of one overdue export job of the authenticated manager.
-///
 /// The bounded poll preflight uses it to expire at most one overdue export
 /// environment before the next claim. A manager that never polls keeps the
 /// existing limitation that no global expiry runs.
@@ -203,7 +194,6 @@ pub(crate) async fn find_overdue_export_environment_for_manager(
     .await?)
 }
 
-/// The owner pair of one overdue export job of a manager.
 #[derive(sqlx::FromRow)]
 pub(crate) struct OverdueExportEnvironment {
     pub(crate) application_id: i64,

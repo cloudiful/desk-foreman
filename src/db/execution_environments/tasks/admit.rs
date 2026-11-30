@@ -1,5 +1,3 @@
-//! Native task admission (issue 753 P1).
-//!
 //! One owner-scoped transaction, lock order environment then binding, both
 //! held to commit. Everything that can refuse the intent is checked while
 //! those locks are held, so a racing legacy write waits and then re-reads the
@@ -20,16 +18,6 @@ use crate::db::execution_environments::lifecycle::{
 };
 use crate::db::workspace_bindings::workspace_scope_guard::workspace_scope_holds_binding;
 
-/// Whether the environment is in a shape that admits a task intent.
-///
-/// Exactly two shapes qualify:
-///
-/// - no candidate generation at all, so nothing is running for this
-///   generation;
-/// - a candidate generation released by its consumed stop proof, which must
-///   still be a confirmed stop from the environment's own immutable manager at
-///   that exact candidate generation.
-///
 /// A `ready` or `running` candidate is never admitted: its live container has
 /// mounts this phase cannot reason about, so it is refused rather than silently
 /// adopted. The confirmed-stop rule is the same one replacement applies.
@@ -94,8 +82,6 @@ pub(super) async fn admit(
         .map_err(internal)?
         .ok_or(NativeTaskError::NotFound)?;
 
-    // Same-token replay of an identical intent returns the original task; a
-    // different intent under the same token is a conflict.
     if let Some(existing) = find_task_by_token(&mut tx, application_id, &request.operation_token)
         .await
         .map_err(internal)?
@@ -151,7 +137,6 @@ pub(super) async fn admit(
         return Err(NativeTaskError::TaskAlreadyActive);
     }
 
-    // No unresolved ensure/stop operation may survive an admission.
     let jobs = load_jobs(&mut tx, application_id, environment_id)
         .await
         .map_err(internal)?;
@@ -196,8 +181,6 @@ pub(super) async fn admit(
         return Ok(resolved);
     };
 
-    // The task row and the environment's active anchor commit together: a
-    // task that exists without its anchor would let a second task in.
     let anchored =
         set_environment_active_task(&mut tx, application_id, environment_id, request.task_id)
             .await
@@ -210,17 +193,6 @@ pub(super) async fn admit(
     Ok(admitted)
 }
 
-/// Resolve an insert that conflicted on a uniqueness constraint.
-///
-/// The two keys are resolved in order of strength, and every branch stays
-/// application-scoped so a foreign token or task id is indistinguishable from
-/// an absent one:
-///
-/// - an existing row under *our* operation token is an exact intent replay when
-///   it matches, and a `TokenConflict` when it does not;
-/// - otherwise a visible row under the same `task_id` means the slot is taken;
-/// - otherwise some other tenant holds a key we cannot see, and the caller gets
-///   a generic conflict that confirms nothing.
 async fn resolve_insert_conflict(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     application_id: i64,
@@ -254,7 +226,6 @@ async fn resolve_insert_conflict(
     Err(NativeTaskError::TokenConflict)
 }
 
-/// Apply every binding eligibility rule while the binding row is locked.
 fn check_binding(
     binding: &TaskBinding,
     application_id: i64,
@@ -270,8 +241,6 @@ fn check_binding(
         return Err(NativeTaskError::BindingLifecycle);
     }
     if binding.has_legacy_write_owner() {
-        // Any owner blocks, expired or not: an expiry is a cleanup timer, not
-        // evidence that no dispatched process is still writing.
         return Err(NativeTaskError::LegacyOwnerPresent);
     }
     if binding.workspace_binding_id != request.workspace_binding_id {

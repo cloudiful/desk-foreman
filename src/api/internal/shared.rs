@@ -25,8 +25,6 @@ pub(super) async fn application_actor(
     Ok(application.application_id)
 }
 
-/// Authenticated application authority for a resource-owned workspace scope.
-///
 /// Snapshot only: identity may be used for authorization decisions, but
 /// lifecycle and lease state must be re-read from the locked fresh binding row
 /// before any scoped operation is admitted. This helper performs no write,
@@ -39,7 +37,6 @@ pub(super) struct ApplicationScopeAuth {
 
 /// Resolve the authenticated application plus its owned binding and explicit
 /// write lease for scoped admission.
-///
 /// Reuses the same bearer actor lookup as `application_actor` and keeps its
 /// no-bearer/non-application 401 wording. A scope needs a resource-owned
 /// binding and an explicit nonblank lease owner; neither is accepted from
@@ -108,8 +105,6 @@ pub(super) async fn resolve_binding_for_application(
     Ok(application_id)
 }
 
-/// Create-on-miss resource binding resolver.
-///
 /// Used by the resource-lease acquire/release endpoints and by
 /// `ensure_resource_workspace_binding`, which resolves binding identity
 /// without touching the lease. It materializes the resource workspace on first

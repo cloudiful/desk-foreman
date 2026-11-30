@@ -502,8 +502,6 @@ async fn binding_owner_quiescence_validates_the_binding_id() {
 
 #[tokio::test]
 async fn binding_owner_quiescence_is_bounded() {
-    // The production budget is 60s; this only asserts the wrapper is a timed
-    // operation without waiting on a wedged fake.
     let harness = Harness::new();
     let start = std::time::Instant::now();
     let _ = quiesce(&harness).await;

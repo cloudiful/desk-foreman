@@ -1,13 +1,3 @@
-//! Authenticated native-task preparation handlers (issue 753 P2b).
-//!
-//! Scheduling records a durable intent for the task's original manager to
-//! materialize the task's sealed seed into a private checkout, and reading
-//! returns that intent's current status. Both resolve the application identity
-//! from the bearer first — never from the body.
-//!
-//! Nothing here dispatches to a manager, mounts anything, starts a container
-//! or writes a canonical root: the job is durable control-plane state.
-
 pub mod types;
 
 use axum::{
@@ -98,9 +88,6 @@ pub async fn find_native_task_preparation_handler(
 }
 
 /// Map a typed preparation refusal to a stable status.
-///
-/// No variant reveals whether a foreign task, environment, seed or manager
-/// exists: a foreign or absent resource is a plain `404`.
 fn map_prepare_error(error: PrepareError) -> AppError {
     match error {
         PrepareError::NotFound => AppError::not_found("native task preparation not found"),

@@ -1,15 +1,7 @@
-//! One live manager tunnel connection (issue 749 P2d).
-//!
-//! The connection task is the only place that touches the socket. It owns a
-//! writer that drains the tunnel's outbound queue and a reader that hands
-//! inbound frames to the registry. Neither loop interprets an agent's HTTP:
-//! they move framed bytes between the relay and one authenticated manager.
-//!
 //! Admission happens before the upgrade, so a manager that already has a live
 //! tunnel is refused with a conflict instead of replacing it. Cleanup always
 //! names its own lease, so a connection tearing down late cannot detach the
 //! tunnel that took over from it.
-//!
 //! Multiplex (`df-env-http.v2`): every frame in both directions carries its
 //! own stream identifier, so inbound frames route by reading the frame and
 //! verifying the authenticated manager *and* its lease against the stored
@@ -39,15 +31,9 @@ use crate::{
     },
 };
 
-/// How often the control plane probes an otherwise silent tunnel.
 pub const RELAY_HEARTBEAT_INTERVAL: Duration = Duration::from_secs(15);
-/// Silence after which a tunnel is considered gone.
-///
-/// Twice the heartbeat: one missed probe is a hiccup, two is a dead
-/// connection whose streams would otherwise wait forever.
 pub const RELAY_INBOUND_SILENCE_LIMIT: Duration = Duration::from_secs(30);
 
-/// An admitted tunnel, ready to be handed its socket.
 pub struct TunnelAdmission {
     lease: RelayId,
     handle: TunnelHandle,
@@ -55,7 +41,6 @@ pub struct TunnelAdmission {
 }
 
 /// Admit one tunnel for `manager_id`, or refuse with a conflict.
-///
 /// Runs before the upgrade so a refused connection never reaches the socket
 /// and never displaces the live tunnel.
 pub fn admit(registry: Arc<RelayRegistry>, manager_id: i64) -> Result<TunnelAdmission, AppError> {
@@ -95,7 +80,6 @@ fn map_admission_error(error: RelayAdmissionError) -> AppError {
     }
 }
 
-/// Drive one admitted tunnel until the connection ends.
 pub async fn run(
     registry: Arc<RelayRegistry>,
     manager_id: i64,
@@ -120,7 +104,6 @@ pub async fn run(
     let _ = writer.await;
 }
 
-/// Drain the outbound queue to the socket until the tunnel stops.
 async fn write_frames(
     mut sink: futures_util::stream::SplitSink<WebSocket, Message>,
     outbound: &mut mpsc::Receiver<OutboundFrame>,
@@ -156,7 +139,6 @@ async fn write_frames(
     let _ = sink.close().await;
 }
 
-/// Read inbound frames until the connection ends or falls silent.
 async fn read_frames(
     mut stream: futures_util::stream::SplitStream<WebSocket>,
     registry: &Arc<RelayRegistry>,
@@ -179,7 +161,6 @@ async fn read_frames(
         match message {
             None | Some(Err(_)) => break,
             Some(Ok(Message::Close(_))) => break,
-            // Axum answers pings itself; a pong is connectivity, not payload.
             Some(Ok(Message::Ping(_) | Message::Pong(_))) => continue,
             Some(Ok(Message::Text(text))) => {
                 if !dispatch_control(registry, handle, manager_id, text.as_str()).await {
@@ -195,8 +176,6 @@ async fn read_frames(
     }
 }
 
-/// Hand one control frame to the stream named by its own identifier.
-///
 /// A manager never opens a stream; only the control plane does, so an
 /// inbound open fails the tunnel closed with an attributed refusal. Every
 /// other frame routes by its required `stream_id` with the authenticated
@@ -223,7 +202,6 @@ async fn dispatch_control(
     }
     let stream_id = control.stream_id();
     let Some(event) = inbound_control(&control) else {
-        // An acknowledgement with nothing to deliver is not a violation.
         return true;
     };
     match registry.deliver(manager_id, handle.lease(), stream_id, event) {
@@ -257,8 +235,6 @@ async fn dispatch_data(
         chunk.stream_id,
         InboundEvent::Data(axum::body::Bytes::copy_from_slice(chunk.data)),
     ) {
-        // A frame for a stream that already finished is discarded: the
-        // caller left before its peer stopped writing.
         StreamDelivery::NoRoute => true,
         StreamDelivery::Delivered => true,
         StreamDelivery::Backpressure => {
@@ -267,7 +243,6 @@ async fn dispatch_data(
     }
 }
 
-/// Report an attributed protocol violation on the tunnel and end it.
 async fn refuse_with(handle: &TunnelHandle, stream_id: RelayId, code: RelayErrorCode) -> bool {
     if let Ok(frame) = OutboundFrame::control(&RelayControl::Error(ErrorFrame { stream_id, code }))
     {

@@ -406,7 +406,6 @@ impl ShellManager {
         let output = match output {
             Ok(output) => output,
             Err(error) => {
-                // An input failure keeps the session for later poll, cancel or TTL.
                 if !shell_session::is_input_failure(&error) {
                     self.sessions.lock().await.remove(&request.session_id);
                     let _ = session.session.kill().await;
@@ -533,9 +532,6 @@ impl ShellManager {
             }
         }
 
-        // Retain-on-failure like `cancel_session`: only unlink after the
-        // group kill succeeds so a failed idle reap stays visible for the
-        // next cleanup pass instead of leaking a live process.
         for id in expired_ids {
             let session = {
                 let sessions = self.sessions.lock().await;

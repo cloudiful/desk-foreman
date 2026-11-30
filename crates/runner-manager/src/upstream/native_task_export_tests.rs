@@ -65,6 +65,5 @@ fn native_task_export_transport_rejects_json_escape_expansion() {
             )
         })
         .collect();
-    // Raw text fits the aggregate cap; six-byte JSON escapes do not.
     assert!(super::bounded_body(&upload).is_err());
 }

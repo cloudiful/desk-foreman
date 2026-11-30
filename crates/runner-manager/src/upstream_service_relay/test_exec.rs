@@ -1,5 +1,3 @@
-//! Test-only relay execution (issue 749 P2c, `#[cfg(test)]`).
-//!
 //! The scoped injection the completion decision authorizes: tests build an
 //! admitted loopback target with a real stored credential and a real sticky
 //! cancel, while production derives its target only from inspected private
@@ -10,10 +8,6 @@ use super::streams::{ExecStream, OutMsg};
 use crate::runtime::execution_environment::service::{cancel, credential, relay};
 use runner_protocol::service_relay::{OpenFrame, RelayErrorCode};
 
-/// Test execution: the admitted loopback target is constructed by the test.
-///
-/// `#[cfg(test)]` on purpose: production must derive its target only from
-/// inspected private addresses, which never include loopback.
 #[cfg(test)]
 pub(crate) struct TestExec {
     agent: std::net::SocketAddr,

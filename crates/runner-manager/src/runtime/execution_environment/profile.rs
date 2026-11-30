@@ -1,12 +1,10 @@
 //! Trusted agent process profile (issue 749 P1).
-//!
 //! Owns the manager-local trusted configuration that decides *what* an
 //! execution environment runs and *where*: the process command argv and
 //! the explicit state working directory. Configuration is optional and
 //! never fatal: a missing optional value leaves the profile unusable for
 //! ensure, and an explicitly malformed value is retained as a degraded
 //! profile instead of silently falling back to a default.
-//!
 //! The three focused responsibilities live beside this module:
 //! `command` parses and bounds the trusted argv, `workdir` lexically
 //! validates the state working directory, and `loading` reads the process
@@ -27,18 +25,12 @@ use super::service::{ServiceProfile, ServiceProfileConfig};
 use command::TrustedCommand;
 use workdir::TrustedStateWorkdir;
 
-/// Resolved ensure-time process inputs, all borrowed from the profile.
-///
 /// `Debug` is redacted on purpose: the configured command can carry host
 /// details, so it must never reach a log line through a derived format.
 pub struct EnsureProcessProfile<'a> {
-    /// Validated container command argv, appended verbatim as `CMD`.
     pub command: &'a [String],
-    /// Validated absolute working directory inside the state mount.
     pub state_workdir: &'a str,
-    /// Non-root uid the agent and the state probe run as.
     pub uid: u32,
-    /// Group id the agent and the state probe run as.
     pub gid: u32,
 }
 
@@ -54,8 +46,6 @@ impl std::fmt::Debug for EnsureProcessProfile<'_> {
     }
 }
 
-/// Resolved scoped private-service inputs.
-///
 /// The helper image owns its `ENTRYPOINT`, so the command slice is always
 /// empty. The service profile is required and the resolved uid:gid must be
 /// exactly the ownership of the authorized local workspace root.
@@ -68,7 +58,6 @@ pub(crate) struct EnsureHelperProfile<'a> {
 }
 
 /// Trusted manager-level opt-in for environment primitives.
-///
 /// Uses the existing configured image and resource limits as defaults;
 /// image, host paths, volumes, env, secrets, and the executable are never
 /// accepted from requests. Disabled by default; requests fail closed
@@ -157,11 +146,6 @@ impl ExecutionEnvironmentProfile {
         })
     }
 
-    /// Resolve the scoped private-service launch inputs.
-    ///
-    /// A scoped helper requires the configured pinned image entrypoint to run
-    /// with no command, a non-root uid:gid that exactly owns the authorized
-    /// local workspace root, and a fully configured private-service profile.
     pub(crate) fn ensure_helper_profile(
         &self,
         authorized_user_spec: &str,
@@ -232,8 +216,6 @@ impl ExecutionEnvironmentProfile {
         }
     }
 
-    /// Require a configured dedicated state root. Unset disables
-    /// environment operations; there is no ephemeral fallback.
     pub fn ensure_state_dir(&self) -> anyhow::Result<&std::path::Path> {
         self.state_dir.as_deref().ok_or_else(|| {
             anyhow::anyhow!(
@@ -242,8 +224,6 @@ impl ExecutionEnvironmentProfile {
         })
     }
 
-    /// Resolve the optional private-service launch configuration.
-    ///
     /// `Ok(None)` means service support is off and the environment is
     /// launched exactly as it was before this feature existed. A degraded
     /// profile is refused rather than treated as "off", because an operator

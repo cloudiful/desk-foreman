@@ -1,5 +1,3 @@
-//! Component-by-component validation for published native-task trees.
-
 use std::collections::HashSet;
 use std::fs::{self, File, OpenOptions};
 use std::io::Read;
@@ -11,7 +9,6 @@ use runner_protocol::SourceSeedSnapshotFile;
 
 use super::super::paths::{TREE_FILE_MODE, refuse_link_or_irregular, validate_private_dir};
 
-/// Validate every tree entry and require the exact file/directory manifest.
 pub(super) fn validate_tree_entries(
     tree_dir: &Path,
     files: &[SourceSeedSnapshotFile],
@@ -105,7 +102,6 @@ fn validate_entries(
     Ok(())
 }
 
-/// Validate a traversed directory before looking up a file beneath it.
 pub(super) fn validate_parent_directories(
     tree_dir: &Path,
     relative_file: &str,
@@ -124,7 +120,6 @@ pub(super) fn validate_parent_directories(
     Ok(())
 }
 
-/// Read a regular file after validating its path entry and opened handle.
 pub(super) fn read_file(path: &Path, uid: u32) -> anyhow::Result<Vec<u8>> {
     refuse_link_or_irregular(path, uid)?;
     let file = OpenOptions::new()
@@ -153,7 +148,6 @@ pub(super) fn validate_file_metadata(metadata: &fs::Metadata, uid: u32) -> anyho
     Ok(())
 }
 
-/// fsync a validated tree file.
 pub(super) fn sync_file(file: &File, uid: u32) -> anyhow::Result<()> {
     validate_file_metadata(&file.metadata()?, uid)?;
     file.sync_all()

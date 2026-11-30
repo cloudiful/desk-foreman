@@ -1,13 +1,3 @@
-//! Reading one sealed snapshot (issue 753 P2a).
-//!
-//! The read is application-plus-environment-plus-task scoped before any
-//! content is fetched, so a foreign or absent task is a plain not-found and
-//! the caller never learns whether another tenant's snapshot exists.
-//!
-//! The snapshot is artifact history, so it is returned unchanged for a task in
-//! any state — including `released` and `uncertain` — because the bytes were
-//! authorized once and must stay readable for later reconciliation.
-
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -18,7 +8,6 @@ use crate::db::execution_environments::tasks::queries::{
     find_task, lock_binding, lock_environment,
 };
 
-/// Read the sealed snapshot of one owned task.
 pub(super) async fn read(
     pool: &PgPool,
     application_id: i64,

@@ -1,5 +1,3 @@
-//! Manager-side admission tests (issue 749 P2c, `#[cfg(test)]`).
-//!
 //! Fake Docker CLI plus a real state root: what these prove is that only an
 //! owner-matching running container on the trusted network with a valid
 //! credential is admitted, and that a foreign container, a closed
@@ -119,7 +117,6 @@ mod relay_cases {
         let backend = backend(&cli);
         let state_root = test_support::state_dir(temp.path());
         std::fs::create_dir_all(&state_root).expect("state");
-        // Persist a stop for generation 4 first: the barrier is now closed.
         let profile = service_profile(&state_root);
         let stop_request = runner_protocol::StopExecutionEnvironmentRequest { owner };
         super::super::super::stop::stop_execution_environment(&backend, &profile, stop_request)

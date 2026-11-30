@@ -1,5 +1,3 @@
-//! Lock-ordered preparation completion transactions (issue 753 P3r).
-
 use runner_protocol::NativeTaskPreparedResult;
 use sqlx::{PgPool, Postgres, Transaction};
 use uuid::Uuid;
@@ -30,9 +28,6 @@ enum LockAttempt<'a> {
     Refused(PreparationCompletionOutcome),
 }
 
-/// Lock and revalidate every current owner fact in environment/task/binding/job
-/// order. The first job read is only a routing hint; all decisions use the
-/// locked rows after any wait.
 async fn lock_current<'a>(
     pool: &'a PgPool,
     manager_id: i64,
@@ -124,14 +119,6 @@ async fn lock_current<'a>(
     }))
 }
 
-/// Whether this environment may accept the original manager's preparation proof.
-///
-/// A cold environment — no manager assigned yet, still absent and with no
-/// candidate — accepts the proof of the manager the task itself is pinned to.
-/// Every other shape keeps the original rule: the environment must already
-/// name this exact manager, and it must carry no candidate generation in either
-/// branch. Completing a preparation never assigns a manager; the environment
-/// stays unbound until the native start binds the task's own pin atomically.
 fn environment_accepts_preparation_binding(
     environment: &crate::db::execution_environments::tasks::TaskEnvironment,
     manager_id: i64,
@@ -213,8 +200,6 @@ pub(super) async fn complete(
     )
     .await?;
     if task.is_none() {
-        // The task transition and job result share this transaction. A changed
-        // owner or a failed compare-and-set rolls the job update back too.
         locked.tx.rollback().await?;
         return Ok(PreparationCompletionOutcome::NotCompletable);
     }

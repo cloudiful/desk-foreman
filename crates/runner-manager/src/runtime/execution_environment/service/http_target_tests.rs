@@ -1,11 +1,3 @@
-//! Agent target composition probes (issue 749 final round 3, `#[cfg(test)]`).
-//!
-//! Split from `http_tests.rs` so no test file exceeds the size budget. What
-//! these prove is that the private agent hop composes its authority through
-//! `SocketAddr`, so an IPv6 literal is bracketed and dialable while IPv4 is
-//! unchanged, and that nothing in the composition can introduce a target of
-//! its own.
-
 #[cfg(test)]
 mod http_target_cases {
     use std::net::IpAddr;
@@ -19,8 +11,6 @@ mod http_target_cases {
     const USERNAME: &str = "agent";
     const TOKEN: &str = "11111111-2222-4333-8444-555555555555";
 
-    /// Independent reviewer regression probe (issue 749 final round 3).
-    ///
     /// The IPv6 fix routes every target through `SocketAddr`, so the IPv4
     /// path must keep working with unchanged bracketing rules.
     #[tokio::test]

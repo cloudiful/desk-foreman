@@ -1,6 +1,3 @@
-//! Authenticated asynchronous execution environment lifecycle handlers
-//! (issue 742 P3).
-//!
 //! `provision`, `stop` and `replace` admit one durable operation intent and
 //! return the lifecycle descriptor; `status` reconciles persisted evidence.
 //! Every route resolves the application identity from the bearer first (never

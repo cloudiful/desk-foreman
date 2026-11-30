@@ -1,5 +1,3 @@
-//! Request schemas for workspace Git upstream administration (issue 1180 P27).
-//!
 //! Request types deliberately derive neither `Debug` nor `Serialize`: they can
 //! carry a plaintext secret, so they must not be logged or echoed accidentally.
 

@@ -1,10 +1,3 @@
-//! Fake control-plane scripting side (issue 749 P2d, `#[cfg(test)]`).
-//!
-//! Split from [`super::wire_harness`]: the test drives DF's side of the
-//! tunnel here — opening streams, feeding bodies, cancelling — while the
-//! manager answers through the code under test. Every control frame carries
-//! its own stream identifier (`df-env-http.v2`).
-
 #[cfg(test)]
 pub(crate) mod plane {
     use std::net::SocketAddr;
@@ -16,7 +9,6 @@ pub(crate) mod plane {
     use tokio::net::TcpListener;
     use uuid::Uuid;
 
-    /// One fake-control-plane connection: the test scripts DF's side.
     pub struct FakePlane {
         ws: tokio_tungstenite::WebSocketStream<tokio::net::TcpStream>,
     }

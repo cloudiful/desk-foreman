@@ -8,7 +8,6 @@ impl ProtectedRoots {
     pub(super) fn capture(tree: &Path, uid: u32) -> anyhow::Result<Self> {
         let mut roots = Vec::new();
         let mut current = tree;
-        // tree → task → environment → configured private manager root.
         for _ in 0..4 {
             super::super::super::paths::validate_private_dir(current, uid)?;
             let metadata = fs::symlink_metadata(current)?;

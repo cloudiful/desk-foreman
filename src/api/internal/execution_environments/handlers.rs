@@ -1,5 +1,3 @@
-//! Authenticated handlers for durable execution environments (issue 737 P1).
-//!
 //! Both routes reuse `application_actor` so the application identity is
 //! bearer-derived and never request-supplied. `ensure` is idempotent via
 //! a unique-index-safe upsert; `invalidate` is an owner-scoped atomic
@@ -126,9 +124,6 @@ pub async fn invalidate_execution_environment(
     )
     .await?
     {
-        // Only a committed invalidation may tear live streams down. A stale
-        // or missing environment changed nothing, so its streams keep running
-        // against the generation that is still authoritative.
         InvalidateOutcome::Invalidated(environment) => {
             state
                 .runner_broker

@@ -1,12 +1,3 @@
-//! Durable task runtime facade for the domain jobs.
-//!
-//! The durable task library owns its schema, its SQL and its state machine.
-//! This module is the only place where the desk application touches it: it
-//! opens one queue per existing environment-job kind, maps one domain job to
-//! exactly one task through the stable key `environment-job:<job UUID>`, and
-//! exposes only the two operations the domain needs: tracking a successful
-//! claim and settling a terminal domain outcome.
-//!
 //! The facade never owns a transaction. Every operation borrows the
 //! transaction of the caller, so the domain write and the task write commit
 //! or roll back together. The facade never reads the domain through another
@@ -26,7 +17,6 @@ use cloudiful_tasks::{
 
 use crate::db::execution_environment_jobs::EXECUTION_ENVIRONMENT_JOB_KINDS;
 
-/// Namespace of every task of this application.
 pub const TASK_NAMESPACE: &str = "desk-foreman";
 
 /// Lease time to live of a claimed task, in seconds.
@@ -35,27 +25,17 @@ pub const TASK_LEASE_TTL_SECS: u64 = 360;
 /// Prefix of the stable idempotency key of one domain job.
 const TASK_KEY_PREFIX: &str = "environment-job:";
 
-/// Disposition recorded when the domain reports a successful outcome.
 pub const DISPOSITION_SUCCEEDED: &str = "domain_succeeded";
 
-/// Disposition recorded when the domain reports a failed, uncertain, expired
-/// or superseded outcome.
 pub const DISPOSITION_FAILED: &str = "domain_failed";
 
-/// The terminal outcome of one domain job.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum JobDisposition {
-    /// The domain operation succeeded.
     Succeeded,
-    /// The domain operation ended without success.
     Failed,
 }
 
 impl JobDisposition {
-    /// The disposition of a terminal domain state.
-    ///
-    /// Only a successful domain outcome is a success; every other terminal
-    /// state (failed, uncertain, superseded, expired) is a non-success seal.
     pub fn for_state(state: &str) -> Self {
         if state == "succeeded" {
             Self::Succeeded
@@ -64,7 +44,6 @@ impl JobDisposition {
         }
     }
 
-    /// The fixed disposition code stored with the task failure.
     pub fn code(self) -> &'static str {
         match self {
             Self::Succeeded => DISPOSITION_SUCCEEDED,
@@ -72,10 +51,6 @@ impl JobDisposition {
         }
     }
 
-    /// Whether a terminal task state is compatible with this disposition.
-    ///
-    /// A cancellation that won inside the library is a valid non-success seal,
-    /// never a business success.
     fn accepts(self, status: TaskStatus) -> bool {
         match self {
             Self::Succeeded => status == TaskStatus::Succeeded,
@@ -89,31 +64,23 @@ pub fn task_key(job_id: Uuid) -> String {
     format!("{TASK_KEY_PREFIX}{job_id}")
 }
 
-/// The worker identity of one claimed task: the desk identity, the assigned
-/// runner manager and the immutable job UUID.
 pub fn worker_id(job_id: Uuid, manager_id: i64) -> String {
     format!("desk-foreman:manager:{manager_id}:job:{job_id}")
 }
 
-/// Whether the kind of a task is the kind of the scope it was found in.
 fn kind_matches(kind: &str, expected_kind: &str) -> bool {
     kind == expected_kind
 }
 
-/// Whether the payload of a task is the payload of one domain job.
 fn payload_matches(payload: &Value, job_id: Uuid) -> bool {
     *payload == json!({ "job_id": job_id })
 }
 
 /// Whether a task carries the exact idempotency key of the lookup.
-///
-/// The collection lookup reports the tasks of the exact keys, so a task of
-/// another key never passes for the task of the requested key.
 fn carries_key(task_key: Option<&str>, key: &str) -> bool {
     task_key == Some(key)
 }
 
-/// The opened queues of the runtime, one per existing job kind.
 struct Queues {
     by_kind: BTreeMap<String, Queue>,
 }
@@ -125,8 +92,6 @@ impl Queues {
         })
     }
 
-    /// Every task of the application that carries the exact key.
-    ///
     /// The lookup is bounded to the five known queues of the namespace. Each
     /// match keeps the kind of the queue that returned it, so a task of another
     /// queue never passes for the task of the expected kind. A task whose own
@@ -158,25 +123,17 @@ impl Queues {
     }
 }
 
-/// One task of the application together with the kind of the queue it was
-/// found in.
 struct QueueMatch {
     kind: String,
     task: Task,
 }
 
-/// The relation between the queue that owns a task and the kind the caller
-/// expects for the job.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum MatchRelation {
-    /// The task belongs to the expected queue, or the caller does not name a
-    /// kind and the queue of the task is the authority.
     Compatible,
-    /// The task belongs to another queue of the application.
     Foreign,
 }
 
-/// The relation between a found queue kind and the expected kind.
 fn classify_match(found_kind: &str, expected_kind: Option<&str>) -> MatchRelation {
     match expected_kind {
         Some(expected_kind) if expected_kind != found_kind => MatchRelation::Foreign,
@@ -184,10 +141,6 @@ fn classify_match(found_kind: &str, expected_kind: Option<&str>) -> MatchRelatio
     }
 }
 
-/// The identity of the task of one job.
-///
-/// A task of the application carries the kind of the queue that owns it and
-/// the payload of exactly one job.
 fn validate_task_identity(job_id: Uuid, queue_kind: &str, task: &Task) -> anyhow::Result<()> {
     if !kind_matches(task.kind().as_str(), queue_kind) {
         anyhow::bail!("the durable task of job {job_id} has a different kind");
@@ -198,8 +151,6 @@ fn validate_task_identity(job_id: Uuid, queue_kind: &str, task: &Task) -> anyhow
     Ok(())
 }
 
-/// The durable task runtime of the application.
-///
 /// The runtime is required: an application state without an initialized runtime
 /// refuses every claim and every settlement instead of running a job without a
 /// durable trace.
@@ -209,8 +160,6 @@ pub struct TaskRuntime {
 }
 
 impl TaskRuntime {
-    /// Creates a runtime over the existing pool. No connection is checked out
-    /// and no queue is opened here.
     pub fn new(pool: PgPool) -> Self {
         Self {
             pool,
@@ -218,8 +167,6 @@ impl TaskRuntime {
         }
     }
 
-    /// Migrates the library schema and opens the five queue handles.
-    ///
     /// The call is idempotent: the handles are opened once and reused.
     pub async fn initialize(&self) -> anyhow::Result<()> {
         self.queues
@@ -247,7 +194,6 @@ impl TaskRuntime {
         Ok(())
     }
 
-    /// Whether the runtime is initialized.
     pub fn is_initialized(&self) -> bool {
         self.queues.initialized()
     }
@@ -258,8 +204,6 @@ impl TaskRuntime {
             .ok_or_else(|| anyhow::anyhow!("the durable task runtime is not initialized"))
     }
 
-    /// Tracks a successful domain claim.
-    ///
     /// The task is enqueued and claimed by its exact identity inside the
     /// transaction of the caller. A claim that the library refuses rolls the
     /// domain claim back: a claimed domain job always owns a claimed task.
@@ -323,11 +267,6 @@ impl TaskRuntime {
         Ok(())
     }
 
-    /// Settles the terminal domain outcome of one job.
-    ///
-    /// A key that does not exist is the legacy job that was claimed before the
-    /// durable integration; it is a no-op. Every other deviation from the
-    /// expected terminal state is an error that rolls the domain write back.
     pub async fn settle(
         &self,
         tx: &mut Transaction<'_, Postgres>,
@@ -414,7 +353,6 @@ impl TaskRuntime {
     }
 }
 
-/// The newest attempt of a running task.
 async fn latest_attempt(
     queue: &Queue,
     tx: &mut Transaction<'_, Postgres>,
@@ -436,10 +374,6 @@ async fn latest_attempt(
 }
 
 /// Recovers an expired lease and verifies that a compatible terminal exists.
-///
-/// The recovery seals the expired attempt of the captured task only. A
-/// recovery that seals nothing is not a success: the task must show a
-/// terminal state that matches the domain disposition.
 async fn recover_and_verify(
     queue: &Queue,
     tx: &mut Transaction<'_, Postgres>,

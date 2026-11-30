@@ -91,8 +91,6 @@ pub trait RunnerBackend: Send + Sync {
         })
     }
 
-    /// Install automatic native Git authorization in the ordinary workspace
-    /// container, or clear it when no capability is supplied.
     fn prepare_workspace_git<'a>(
         &'a self,
         _request: PrepareWorkspaceGitRequest,
@@ -102,8 +100,6 @@ pub trait RunnerBackend: Send + Sync {
         })
     }
 
-    /// Materialize one task's private checkout from its validated seed.
-    ///
     /// Default fails closed with a fixed unsupported failure, so a backend
     /// that cannot prepare (a direct backend, or a manager with no trusted
     /// root) never pretends to have materialized anything. The prepared

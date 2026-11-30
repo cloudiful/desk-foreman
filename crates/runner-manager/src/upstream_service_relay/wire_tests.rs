@@ -1,5 +1,3 @@
-//! Whole-wire transport tests (issue 749 P2d, `#[cfg(test)]`).
-//!
 //! Fake control plane plus loopback agent over real sockets: what these
 //! prove is the manager's own multiplexed transport — concurrent streams
 //! answered on their own tasks, routed by identifier, cancelled per stream.
@@ -83,7 +81,6 @@ pub(crate) mod tests {
         }
     }
 
-    /// One decoded inbound frame for the fake plane's event loop.
     #[derive(Debug)]
     pub(crate) enum Event {
         Head(ResponseHeadFrame),
@@ -159,8 +156,6 @@ pub(crate) mod tests {
         let fast = fresh_id();
         rig.plane.send_open(slow, "GET", "v1/sse", 0).await;
         rig.plane.send_request_end(slow).await;
-        // The slow stream's head and first chunk arrive before the second
-        // stream even opens.
         let mut slow_body = Vec::new();
         let mut slow_head = false;
         while !slow_head || slow_body.is_empty() {
@@ -181,8 +176,6 @@ pub(crate) mod tests {
             }
         }
         assert_eq!(slow_body, b"data: one\n\n");
-        // The fast request opens, serves fully, and ends while the slow
-        // stream is still between its chunks.
         rig.plane.send_open(fast, "GET", "v1/binary", 0).await;
         rig.plane.send_request_end(fast).await;
         let mut fast_body = Vec::new();
@@ -213,7 +206,6 @@ pub(crate) mod tests {
         assert_eq!(fast_body.len(), 100_000);
         let expected: Vec<u8> = (0..100_000u32).map(|i| (i % 251) as u8).collect();
         assert_eq!(fast_body, expected);
-        // Now drain the slow stream to its own attributed end.
         let mut tails: HashMap<RelayId, Vec<u8>> = HashMap::new();
         loop {
             match next_event(&mut rig).await {

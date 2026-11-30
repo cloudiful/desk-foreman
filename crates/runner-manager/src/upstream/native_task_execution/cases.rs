@@ -109,8 +109,6 @@ async fn native_task_start_stop_release_runs_through_router_and_manager_dispatch
 #[ignore = "requires isolated PostgreSQL; mandatory named gate"]
 async fn a_cold_environment_binds_its_original_manager_at_the_native_start() {
     let rig = ManagerRig::prepared_cold(FILES).await;
-    // The positive public prepare acknowledgment has already run here, and the
-    // environment is still unbound: no fixture wrote a manager onto it.
     assert_eq!(
         rig.environment_manager().await,
         None,

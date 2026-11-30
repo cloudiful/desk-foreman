@@ -1,9 +1,3 @@
-//! Internal application upstream adapter tests (issue 1180 P29A).
-//!
-//! The unit cases keep the route contract cheap. The ignored case is the only
-//! DB-backed adapter test; it targets the dedicated nonproduction issue
-//! database through `P29A_TEST_DATABASE_URL` and removes only its own rows.
-
 use super::types::{
     CreateInternalWorkspaceGitUpstreamRequest, DeleteInternalWorkspaceGitUpstreamQuery,
     UpdateInternalWorkspaceGitUpstreamRequest, WorkspaceGitCapabilityRequest,
@@ -75,9 +69,6 @@ fn delete_query_requires_a_bounded_lease_owner() {
 fn delete_query_declares_lease_owner_as_a_query_parameter() {
     use utoipa::{IntoParams, openapi::path::ParameterIn};
 
-    // The explicit `parameter_in = Query` wins even when the endpoint provider
-    // suggests a different location, which is what keeps the exported
-    // DELETE operation from advertising `lease_owner` as a path parameter.
     let params = DeleteInternalWorkspaceGitUpstreamQuery::into_params(|| Some(ParameterIn::Path));
     let lease_owner = params
         .iter()
@@ -596,7 +587,6 @@ async fn application_authority_is_validated_under_the_binding_row_lock() -> anyh
         Err(crate::error::AppError::Unauthorized(_))
     ));
 
-    // The isolated scope must name the exact addressed binding.
     let other_resource = queries::create_workspace_binding(
         &pool,
         app.application_id,

@@ -1,5 +1,3 @@
-//! Focused transaction helpers for the lifecycle orchestration (issue 742 P3).
-//!
 //! Every helper runs on an already-open owner-scoped transaction; the caller
 //! holds the environment row lock, so read/modify sequences cannot interleave
 //! with another lifecycle mutation of the same environment. Static SQL lives
@@ -15,8 +13,6 @@ use crate::db::task_runtime::{JobDisposition, TaskRuntime};
 use super::LifecycleError;
 use super::types::LifecycleEnvironment;
 
-/// Heartbeat window for internal manager selection, matching the existing
-/// selection query semantics.
 const MANAGER_HEARTBEAT_TTL_SECS: f64 = runner_protocol::RUNNER_MANAGER_HEARTBEAT_TTL_SECS as f64;
 
 /// Durable operation deadline for one lifecycle job. An overdue pending or
@@ -24,7 +20,6 @@ const MANAGER_HEARTBEAT_TTL_SECS: f64 = runner_protocol::RUNNER_MANAGER_HEARTBEA
 /// confirmation.
 const LIFECYCLE_JOB_DEADLINE_SECS: i64 = 300;
 
-/// One new durable operation intent.
 pub(crate) struct NewLifecycleJob<'a> {
     pub(crate) token: &'a str,
     pub(crate) environment_id: Uuid,
@@ -34,7 +29,6 @@ pub(crate) struct NewLifecycleJob<'a> {
     pub(crate) target_generation: i64,
 }
 
-/// Lock and read the owner-scoped environment row.
 pub(crate) async fn lock_environment(
     tx: &mut Transaction<'_, Postgres>,
     application_id: i64,
@@ -58,9 +52,6 @@ pub(crate) async fn expire_overdue_jobs(
     application_id: i64,
     environment_id: Uuid,
 ) -> anyhow::Result<Vec<ExecutionEnvironmentJob>> {
-    // Lifecycle callers invoke expiry before their later environment read. Take
-    // the owner lock here first so no job row is held while a task completion
-    // waits to acquire this environment.
     let environment = sqlx::query_file_scalar!(
         "src/sql/execution_environments/tasks/prepare/lock_environment_for_expiry.sql",
         application_id,
@@ -127,7 +118,6 @@ pub(crate) async fn ensure_no_active_native_task(
     }
 }
 
-/// All durable operation rows of one owned environment.
 pub(crate) async fn load_jobs(
     tx: &mut Transaction<'_, Postgres>,
     application_id: i64,
@@ -143,7 +133,6 @@ pub(crate) async fn load_jobs(
     .await?)
 }
 
-/// One durable operation row by stable UUID.
 pub(crate) async fn find_job_by_id(
     tx: &mut Transaction<'_, Postgres>,
     application_id: i64,
@@ -161,7 +150,6 @@ pub(crate) async fn find_job_by_id(
     .await?)
 }
 
-/// One durable operation row by opaque replay token.
 pub(crate) async fn find_job_by_token(
     tx: &mut Transaction<'_, Postgres>,
     application_id: i64,
@@ -179,8 +167,6 @@ pub(crate) async fn find_job_by_token(
     .await?)
 }
 
-/// Insert one durable operation intent. `None` means the token already exists
-/// (a same-token replay the caller must reconcile).
 pub(crate) async fn insert_job(
     tx: &mut Transaction<'_, Postgres>,
     job: NewLifecycleJob<'_>,
@@ -203,8 +189,6 @@ pub(crate) async fn insert_job(
     .await?)
 }
 
-/// Internally select the enabled+online+recently-seen manager. Used only for a
-/// first provision with no binding yet.
 pub(crate) async fn select_manager(
     tx: &mut Transaction<'_, Postgres>,
 ) -> anyhow::Result<Option<i64>> {

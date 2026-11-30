@@ -1,38 +1,29 @@
 //! Optional trusted service profile for execution environments
 //! (issue 749 P2a).
-//!
 //! The service profile describes how a private agent service is reached:
 //! the Docker network it joins and the trusted environment-variable name
 //! carrying its per-environment credential. It deliberately holds no
 //! credential value — only the *name* the credential is stored under — so
 //! the token itself never becomes configuration.
-//!
 //! All four settings are all-or-none. Setting any subset is a
 //! misconfiguration rather than a partially enabled feature, because a
 //! half-configured service would either dial an untrusted address or leave
 //! the agent without the credential it expects.
 
-/// Upper bound on the Docker network name.
 const MAX_NETWORK_LEN: usize = 63;
-/// Upper bound on the basic-auth username.
 const MAX_USERNAME_LEN: usize = 64;
 /// Upper bound on the trusted environment-variable name.
 const MAX_ENV_NAME_LEN: usize = 64;
 
-/// A validated, fully specified service profile.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ServiceProfileConfig {
-    /// Docker network the environment container must join.
     pub network: String,
-    /// Port the private agent service listens on inside that network.
     pub port: u16,
-    /// Username presented to the agent's basic-auth challenge.
     pub auth_username: String,
     /// Environment-variable name the agent reads its credential from.
     pub auth_env_name: String,
 }
 
-/// The four raw settings as read from the environment, before validation.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct ServiceProfileEnv<'a> {
     pub network: Option<&'a str>,
@@ -59,14 +50,9 @@ impl ServiceProfileEnv<'_> {
 /// Trusted service configuration, degraded rather than defaulted.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub enum ServiceProfile {
-    /// Not configured. The environment runs exactly as it did before
-    /// service support existed.
     #[default]
     Unset,
-    /// Explicitly misconfigured. Carries a redacted reason naming the
-    /// setting, never the configured value.
     Invalid(String),
-    /// Validated and usable.
     Configured(ServiceProfileConfig),
 }
 
@@ -76,7 +62,6 @@ fn invalid(reason: &'static str) -> ServiceProfile {
     )
 }
 
-/// Parse and validate the four service settings together.
 pub(crate) fn parse_service_profile(raw: ServiceProfileEnv<'_>) -> ServiceProfile {
     match raw.present() {
         0 => return ServiceProfile::Unset,
@@ -158,7 +143,6 @@ fn validate_username(value: &str) -> Result<(), &'static str> {
     Ok(())
 }
 
-/// POSIX environment-variable name.
 fn validate_env_name(value: &str) -> Result<(), &'static str> {
     if value.is_empty() || value.len() > MAX_ENV_NAME_LEN {
         return Err("the service auth env name must be 1-64 characters");

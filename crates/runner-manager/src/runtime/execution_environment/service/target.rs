@@ -1,5 +1,3 @@
-//! Private agent address derivation (issue 749 P2c).
-//!
 //! The relay never dials an address a caller supplied: the only destination
 //! is the environment container's address on the manager-trusted Docker
 //! network, read from `docker inspect` under the exact configured network
@@ -10,8 +8,6 @@
 
 use std::net::IpAddr;
 
-/// Derive the agent address from one `docker inspect` document.
-///
 /// Reads only `NetworkSettings.Networks[<trusted network>].IPAddress` and
 /// `.GlobalIPv6Address`. The top-level `NetworkSettings.IPAddress` is never
 /// consulted: it reports the daemon's default network, which is not the
@@ -48,9 +44,6 @@ pub(crate) fn private_agent_ip(
     )
 }
 
-/// True only for addresses a private agent may hold: IPv4 RFC 1918 or IPv6
-/// unique-local. Loopback, link-local, unspecified, and public addresses all
-/// fail, because none of them can be the manager-connected private network.
 fn is_private_agent_ip(address: &IpAddr) -> bool {
     match address {
         IpAddr::V4(v4) => {

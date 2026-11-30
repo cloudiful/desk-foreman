@@ -1,13 +1,3 @@
-//! Which executor runs one polled job (issue 753 P2br).
-//!
-//! One decision lives here: a durable `prepare_native_task` job goes to the
-//! native-task dispatcher, and every other kind keeps its existing in-process
-//! execution. The outcome is normalized into the single `RunnerJobResult` the
-//! poll loop submits, so no caller has to know which path ran.
-//!
-//! This is organization only: the routing, the token/identity lookup and the
-//! error mapping are unchanged.
-
 use std::sync::Arc;
 
 use desk_foreman::runner::RunnerService;
@@ -27,7 +17,6 @@ use crate::config::SharedRunnerManagerConfig;
 use crate::runtime::RunnerBackend;
 use crate::runtime::session_gate::SessionGate;
 
-/// Execute one polled job and shape its result.
 pub(super) async fn execute_job(
     runner: &dyn RunnerService,
     backend: &dyn RunnerBackend,
@@ -75,7 +64,6 @@ pub(super) async fn execute_job(
     }
 }
 
-/// `write_stdin` keeps its full source chain in log and result; other kinds keep top-level context.
 fn job_failure_message(kind: &str, error: &anyhow::Error) -> String {
     if kind == "write_stdin" {
         format!("{error:#}")

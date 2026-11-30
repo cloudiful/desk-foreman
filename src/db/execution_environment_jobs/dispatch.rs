@@ -1,5 +1,3 @@
-//! Assigned-manager dispatch for durable environment jobs (issue 742 P2).
-//!
 //! Two directions share one reserved wire namespace, `envjob:<UUID>`, which
 //! keeps durable jobs disjoint from the legacy in-memory broker's plain UUID
 //! ids. Pull claims the oldest pending row assigned to the authenticated
@@ -7,10 +5,6 @@
 //! by its UUID, re-checks the assigned manager, validates the reported ack
 //! against the row's exact owner through [`super::resolution`], and only then
 //! records a terminal outcome through the existing completion compare-and-set.
-//!
-//! Nothing here trusts a client-supplied owner, application, or token: the
-//! row is the authority, and the worker manager identity is checked before any
-//! evaluation. A malformed or inconsistent ack mutates no row.
 
 use runner_protocol::{NativeTaskPreparedResult, RunnerJobResult};
 use sqlx::PgPool;
@@ -23,11 +17,8 @@ use super::resolution::{EnvironmentJobResolution, resolve_environment_job_result
 use super::types::ExecutionEnvironmentJob;
 use crate::db::task_runtime::TaskRuntime;
 
-/// Reserved opaque wire-id prefix for durable environment jobs. Legacy broker
-/// ids are plain UUIDs, so the namespace is unambiguous.
 pub(crate) const ENV_JOB_ID_PREFIX: &str = "envjob:";
 
-/// Encode a durable job UUID into the reserved opaque wire id.
 pub(crate) fn encode_environment_job_wire_id(job_id: Uuid) -> String {
     format!("{ENV_JOB_ID_PREFIX}{job_id}")
 }
@@ -38,8 +29,6 @@ pub(crate) fn is_environment_job_wire_id(job_id: &str) -> bool {
     job_id.starts_with(ENV_JOB_ID_PREFIX)
 }
 
-/// Parse a reserved durable wire id into its row UUID, or `None` when it is
-/// malformed.
 pub(crate) fn parse_environment_job_wire_id(job_id: &str) -> Option<Uuid> {
     job_id
         .strip_prefix(ENV_JOB_ID_PREFIX)
@@ -49,19 +38,12 @@ pub(crate) fn parse_environment_job_wire_id(job_id: &str) -> Option<Uuid> {
 /// Terminal outcome of completing one durable job through the store CAS.
 #[derive(Debug)]
 pub(crate) enum DurableJobCompletion {
-    /// The claimant recorded a terminal result.
     Completed,
-    /// An identical already-terminal replay.
     AlreadyTerminal,
-    /// A replay that contradicts the recorded terminal outcome.
     TerminalConflict,
-    /// No current claim matched; nothing was mutated.
     NotCompletable,
-    /// No such durable job.
     NotFound,
-    /// The authenticated manager is not the assigned manager.
     ForeignManager,
-    /// The reported ack was malformed or inconsistent; nothing was mutated.
     Inconsistent(&'static str),
 }
 
@@ -96,9 +78,6 @@ pub(crate) async fn claim_next_assigned_manager_environment_job(
     Ok(Some(row))
 }
 
-/// Mark the linked task uncertain and the job uncertain after a failed or
-/// unconfirmed preparation. The task keeps its exclusive anchors and is never
-/// re-dispatched.
 async fn complete_preparation_failure(
     pool: &PgPool,
     runtime: &TaskRuntime,
@@ -193,9 +172,6 @@ pub(crate) async fn complete_assigned_manager_environment_job(
         });
     }
 
-    // A preparation is not an environment operation: its ack is a typed proof
-    // about the task's sealed seed, so it takes a DB-aware path rather than the
-    // pure owner/container evaluation below.
     if row.job_kind == "prepare_native_task" {
         if !result.ok {
             return complete_preparation_failure(pool, runtime, &row).await;

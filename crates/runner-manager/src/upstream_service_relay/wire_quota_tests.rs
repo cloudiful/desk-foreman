@@ -1,12 +1,3 @@
-//! Manager quota and isolation wire tests (issue 749 P2d, `#[cfg(test)]`).
-//!
-//! Fake control plane only — no agent, no Docker, no PG: what these prove
-//! is that the manager counts every assembling body plus every serving
-//! response against the fixed 8-per-environment and 32-per-manager quotas,
-//! that a released slot (cancel or attributed failure) re-admits exactly
-//! one stream, and that unknown or already-closed identifiers are isolated
-//! without touching live streams.
-
 #[cfg(test)]
 mod tests {
     use std::time::Duration;
@@ -21,7 +12,6 @@ mod tests {
         RelayId::from_bytes(Uuid::new_v4().into_bytes())
     }
 
-    /// Read one attributed error, asserting its identifier and code.
     async fn next_refusal(rig: &mut Rig, stream: RelayId, code: RelayErrorCode) {
         let raw = rig.plane.next_text().await;
         match decode_text(&raw) {
@@ -37,8 +27,6 @@ mod tests {
     async fn the_ninth_assembling_body_for_one_environment_is_refused() {
         let mut rig = Rig::start().await;
         let environment = env();
-        // Eight parallel bodies assemble; none completes, so all eight
-        // slots stay occupied — the paused-mock-task shape with no agent.
         for _ in 0..8 {
             rig.plane
                 .send_open_env(fresh_id(), environment, "POST", "v1/echo", 0)
@@ -55,7 +43,6 @@ mod tests {
     #[tokio::test]
     async fn the_thirty_third_stream_for_one_tunnel_is_refused() {
         let mut rig = Rig::start().await;
-        // Distinct environments so only the per-manager cap binds.
         for _ in 0..32 {
             rig.plane.send_open(fresh_id(), "POST", "v1/echo", 0).await;
         }
@@ -78,7 +65,6 @@ mod tests {
             ids.push(id);
         }
         rig.plane.send_cancel(ids[0]).await;
-        // The cancelled slot is forgotten promptly: one more open fits.
         tokio::time::sleep(Duration::from_millis(100)).await;
         let fresh = fresh_id();
         rig.plane
@@ -107,13 +93,10 @@ mod tests {
         let mut rig = Rig::start().await;
         let live = fresh_id();
         rig.plane.send_open(live, "POST", "v1/echo", 2).await;
-        // Data for an unknown stream, a completion for an unknown stream,
-        // and a cancel for an unknown stream: all discarded, tunnel lives.
         let ghost = fresh_id();
         rig.plane.send_data(ghost, b"orphan").await;
         rig.plane.send_request_end(ghost).await;
         rig.plane.send_cancel(ghost).await;
-        // The live stream still assembles and serves its 200.
         rig.plane.send_data(live, b"hi").await;
         rig.plane.send_request_end(live).await;
         let mut body = Vec::new();

@@ -1,5 +1,3 @@
-//! Takeover handover unit tests (no live DB).
-//!
 //! Covers the pure classifier, commit gate, stale semantics, bounded
 //! cancellation, and wire-format stability for the force-takeover path.
 //! Kept separate from `workspace_bindings` so neither file breaches the
@@ -36,21 +34,15 @@ fn lock_row_with(lease_owner: Option<&str>, age_seconds: i64) -> WorkspaceLeaseT
 #[test]
 fn lease_is_stale_boundary_matches_threshold() {
     let now = Utc::now();
-    // Exactly at threshold -> stale.
     assert!(lease_is_stale(now, now - Duration::seconds(180), 180));
-    // One second under threshold -> not stale.
     assert!(!lease_is_stale(now, now - Duration::seconds(179), 180));
-    // Well above threshold -> stale.
     assert!(lease_is_stale(now, now - Duration::seconds(3600), 180));
-    // Very recent -> not stale.
     assert!(!lease_is_stale(now, now - Duration::seconds(10), 180));
 }
 
 #[test]
 fn lease_is_stale_clamps_clock_skew_to_zero() {
     let now = Utc::now();
-    // Acquired slightly "in the future" (clock skew): treated as zero
-    // elapsed, never stale.
     assert!(!lease_is_stale(now, now + Duration::seconds(5), 1));
 }
 
@@ -153,8 +145,6 @@ fn takeover_commit_gate_blocks_foreign_handover_on_quiescence_failure() {
 
 #[test]
 fn takeover_conflict_reason_strings_are_stable() {
-    // Wire-format identifiers are part of the public OpenAPI contract;
-    // any change here is a breaking API change for stock callers.
     assert_eq!(TakeoverConflictReason::NoLease.as_str(), "no_lease");
     assert_eq!(TakeoverConflictReason::LiveLease.as_str(), "live_lease");
     assert_eq!(
@@ -225,7 +215,6 @@ async fn takeover_cancellation_timeout_fails_closed_without_lease_change() {
             .unwrap_or_default()
             .contains("timed out")
     );
-    // The commit gate must block on this outcome.
     assert!(!takeover_commit_allowed(true, outcome.succeeded));
 }
 

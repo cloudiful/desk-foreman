@@ -1,7 +1,3 @@
-//! Shared helpers for the native-task filesystem tests (issue 753 P2b).
-//!
-//! Split so each test module stays inside the size budget.
-
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};

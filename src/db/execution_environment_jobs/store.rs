@@ -1,5 +1,3 @@
-//! Persistence for durable environment-operation records (issue 741 P1).
-//!
 //! This module owns enqueue plus the owner-scoped reads. Claim, completion and
 //! expiry live in [`super::lifecycle`]. Every caller-facing operation scopes
 //! application and environment together, so a valid but foreign owner pair
@@ -34,13 +32,10 @@ pub enum EnqueueOutcome {
     EnvironmentNotFound,
 }
 
-/// True when a database error is a unique-constraint violation (`23505`).
 pub(super) fn is_unique_violation(error: &sqlx::Error) -> bool {
     matches!(error, sqlx::Error::Database(db) if db.code().as_deref() == Some("23505"))
 }
 
-/// Enqueue one environment operation intent.
-///
 /// `assigned_manager_id` is validated as an existing enabled manager inline
 /// and fixed forever. Tenancy: the insert selects from `execution_environments`
 /// filtered by the owning application, so a foreign pair inserts nothing and
@@ -114,9 +109,6 @@ pub async fn enqueue_execution_environment_job(
         return Ok(EnqueueOutcome::Created(row));
     }
 
-    // No source row (foreign owner pair / missing or disabled manager) and a
-    // globally taken token both fall through here. Only a row reachable by the
-    // caller's own owner pair is ever returned.
     let Some(current) =
         find_execution_environment_job_by_token(pool, application_id, environment_id, token)
             .await?
@@ -134,7 +126,6 @@ pub async fn enqueue_execution_environment_job(
     }
 }
 
-/// Owner-scoped lookup by opaque operation token.
 pub async fn find_execution_environment_job_by_token(
     pool: &PgPool,
     application_id: i64,
@@ -153,9 +144,6 @@ pub async fn find_execution_environment_job_by_token(
     .map_err(Into::into)
 }
 
-/// The environment's active operation blocker, if any: pending, claimed or
-/// uncertain of either kind. A present blocker means no new ensure of any
-/// generation may be recorded.
 pub async fn find_active_execution_environment_job(
     pool: &PgPool,
     application_id: i64,

@@ -1,9 +1,3 @@
-//! The per-task journal (issue 753 P2b).
-//!
-//! The journal records only task identity and phase. `preparing` is retained
-//! after interruption; `prepared` is reusable only when the opened file and the
-//! published tree still satisfy the manager's ownership and content checks.
-
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
@@ -15,31 +9,23 @@ use uuid::Uuid;
 
 use super::paths::TREE_FILE_MODE;
 
-/// Journal schema version.
 pub(crate) const JOURNAL_VERSION: u32 = 1;
-/// Largest journal accepted, comfortably above any legitimate record.
 const MAX_JOURNAL_BYTES: u64 = 16 * 1024;
 
-/// Which side of the publish boundary a journal records.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum JournalPhase {
     /// Staging began; the tree is not published and must not be reused.
     Preparing,
-    /// The tree is published and may be replayed as a proof.
     Prepared,
-    /// A container start may have been attempted; never launch automatically.
     Starting,
-    /// The running container was inspected and both writable paths were probed.
     Running,
 }
 
-/// The durable identity of one task checkout.
 #[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize)]
 pub(crate) struct Journal {
     pub(crate) version: u32,
     pub(crate) phase: JournalPhase,
-    /// The environment owner identity, from the durable job.
     pub(crate) environment_id: String,
     pub(crate) generation: i64,
     pub(crate) task_id: Uuid,
@@ -50,8 +36,6 @@ pub(crate) struct Journal {
 }
 
 impl Journal {
-    /// True when this journal describes exactly the same materialization as
-    /// `other`, ignoring the phase.
     pub(crate) fn same_identity(&self, other: &Journal) -> bool {
         self.same_runtime_identity(other)
             && self.file_count == other.file_count
@@ -68,7 +52,6 @@ impl Journal {
     }
 }
 
-/// Write a fresh `preparing` journal, failing when any journal already exists.
 pub(crate) fn write_preparing(path: &Path, journal: &Journal, uid: u32) -> anyhow::Result<()> {
     if journal.phase != JournalPhase::Preparing {
         bail!("a new native task journal must begin in the preparing phase");
@@ -106,12 +89,10 @@ pub(crate) fn write_prepared(path: &Path, journal: &Journal, uid: u32) -> anyhow
     transition(path, JournalPhase::Preparing, journal, uid)
 }
 
-/// Durably mark a prepared task before any container command can run.
 pub(crate) fn write_starting(path: &Path, journal: &Journal, uid: u32) -> anyhow::Result<()> {
     transition(path, JournalPhase::Prepared, journal, uid)
 }
 
-/// Publish running only after inspect and both non-root write probes succeed.
 pub(crate) fn write_running(path: &Path, journal: &Journal, uid: u32) -> anyhow::Result<()> {
     transition(path, JournalPhase::Starting, journal, uid)
 }
@@ -176,8 +157,6 @@ fn transition(
     sync_parent(path)
 }
 
-/// Read an existing journal, if any.
-///
 /// Both the path entry and the opened file handle must be regular, manager-owned
 /// mode-0600 files with one link. A present but invalid journal is an error.
 pub(crate) fn read(path: &Path, uid: u32) -> anyhow::Result<Option<Journal>> {
@@ -235,7 +214,6 @@ fn validate_journal_metadata(metadata: &fs::Metadata, uid: u32) -> anyhow::Resul
     Ok(())
 }
 
-/// fsync a file's parent directory so a create or rename is durable.
 fn sync_parent(path: &Path) -> anyhow::Result<()> {
     let Some(parent) = path.parent() else {
         return Ok(());

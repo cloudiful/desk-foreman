@@ -1,5 +1,3 @@
-//! Unit tests for the environment-job store (no live database).
-//!
 //! These pin the pure pre-flight contracts that run before any query:
 //! kind/state/token validation and terminal-state enforcement. Database
 //! concurrency, tenant fencing, claim/complete races and expiry are covered

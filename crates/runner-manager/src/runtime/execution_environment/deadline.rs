@@ -1,5 +1,4 @@
 //! Monotonic aggregate operation deadline (issue 740 P1).
-//!
 //! One deadline bounds an entire ensure/stop: the environment lock plus
 //! every Docker command. Budgets are only ever consumed, never reset, so
 //! a slow subprocess cannot push the aggregate past the configured limit.

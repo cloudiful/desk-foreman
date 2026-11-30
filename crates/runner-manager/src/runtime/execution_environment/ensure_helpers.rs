@@ -1,5 +1,3 @@
-//! Focused ensure-path helpers (issue 749 P1).
-//!
 //! Holds the existing-container survey that decide whether an ensure may
 //! reuse an already-running writer or must refuse. The scan is a guard,
 //! not a lock: it never deletes anything, and a blocking writer is only
@@ -13,9 +11,6 @@ use super::deadline::OperationDeadline;
 use super::inspect::{EnvContainerInfo, ensure_owner_matches, inspect_environment_container};
 use crate::runtime::docker::DockerRunnerBackend;
 
-/// Survey the environment's labelled containers and resolve the
-/// same-generation writer, if any.
-///
 /// A same-generation container is returned only after its
 /// owner/environment/generation labels match the requested owner. Any
 /// other generation that is still running (or whose status is unknown)

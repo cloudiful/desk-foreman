@@ -1,33 +1,17 @@
-//! Owner-scoped persistence for the private agent-service gateway
-//! (issue 749 P2b).
-//!
-//! Admission needs a small, fixed projection of the environment row and
-//! nothing else. Reading it through one owner-scoped statement means the
-//! gateway cannot accidentally widen its view to another application, and
-//! it cannot accidentally start selecting columns that carry external-user
-//! or volume detail.
-
 use sqlx::PgPool;
 use uuid::Uuid;
 
-/// The only environment facts service admission is allowed to see.
 #[derive(Clone, Debug, sqlx::FromRow)]
 pub struct ServiceEnvironment {
     /// Application-authorized generation; the caller's header must match it.
     pub generation: i64,
     /// Provisioned container generation; the header must match it too.
     pub container_generation: Option<i64>,
-    /// Immutable manager binding. `None` means no manager may serve.
     pub assigned_manager_id: Option<i64>,
-    /// Checked lifecycle state.
     pub state: String,
 }
 
 impl ServiceEnvironment {
-    /// True when this environment may serve right now: it is ready, a
-    /// manager is immutably bound, and the authorized generation and the
-    /// provisioned candidate agree.
-    ///
     /// The caller must additionally require `generation == header`, so the
     /// presented fence is checked against the same stored value here.
     pub fn is_servable(&self, presented_generation: i64) -> bool {
@@ -37,19 +21,11 @@ impl ServiceEnvironment {
             && self.container_generation == Some(presented_generation)
     }
 
-    /// True when the row is servable in principle but no manager tunnel
-    /// could currently be reached. Callers map this to 503, not 409, so a
-    /// temporary relay outage is never reported as a client conflict.
     pub fn is_bound_but_not_servable(&self, presented_generation: i64) -> bool {
         self.assigned_manager_id.is_some() && self.generation == presented_generation
     }
 }
 
-/// Look up one environment for service admission, scoped to its owner.
-///
-/// `None` covers both a foreign environment and an unknown id, so the
-/// gateway cannot distinguish "does not exist" from "belongs to someone
-/// else" and cannot be used as an existence oracle.
 pub async fn find_execution_environment_for_service(
     pool: &PgPool,
     application_id: i64,
@@ -91,8 +67,6 @@ mod admission_tests {
 
     #[test]
     fn a_presented_generation_must_match_both_fences() {
-        // Authorized generation is the stored counter the header is checked
-        // against; the candidate is the provisioned container generation.
         assert!(!env(4, Some(4), Some(7), "ready").is_servable(3));
         assert!(!env(4, Some(5), Some(7), "ready").is_servable(4));
         assert!(

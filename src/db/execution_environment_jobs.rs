@@ -1,10 +1,3 @@
-//! Durable environment-operation store (issue 741 P1) and assigned-manager
-//! dispatch (issue 742 P2).
-//!
-//! Thin module entry: focused types, checked persistence, pure result
-//! evaluation, and unit tests live in the sibling directory so this file stays
-//! wiring-only.
-
 mod dispatch;
 #[cfg(test)]
 mod dispatch_tests;
@@ -35,9 +28,6 @@ pub use types::{
     job_state_is_terminal, job_state_is_valid, job_token_is_valid, redact_error_summary,
 };
 
-// Manager-only durable dispatch helpers (issue 742 P2). Kept crate-internal:
-// the durable lookup is not a public client store and is only reachable from
-// the authenticated runner-manager result path.
 pub(crate) use dispatch::{
     DurableJobCompletion, claim_next_assigned_manager_environment_job,
     complete_assigned_manager_environment_job, encode_environment_job_wire_id,

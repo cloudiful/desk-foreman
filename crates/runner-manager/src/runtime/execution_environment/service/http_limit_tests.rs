@@ -1,10 +1,3 @@
-//! Injected-limit HTTP tests (issue 749 P2c, `#[cfg(test)]`).
-//!
-//! Loopback agent with scripted stalls, tiny injected bounds: what these
-//! prove is that a quiet head, a stalled body, and an oversized body all
-//! fail fast with fixed errors instead of hanging or buffering. Production
-//! always passes the fixed bounds recorded below.
-
 #[cfg(test)]
 mod http_limit_cases {
     use std::net::{IpAddr, Ipv4Addr};
@@ -38,9 +31,6 @@ mod http_limit_cases {
         }
     }
 
-    /// Agent that reads the head, then behaves per `mode`: `hang` never
-    /// answers, `drip` sends one chunk and stalls, `flood` answers 128
-    /// bytes at once.
     async fn stalling_agent(mode: &str) -> (u16, tokio::task::JoinHandle<()>) {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await

@@ -1,5 +1,3 @@
-//! Private agent HTTP for one admitted stream (issue 749 P2c).
-//!
 //! Sends exactly what admission approved to the derived private address and
 //! streams the answer back without ever buffering a whole response. The
 //! client never redirects and never consults environment proxies: either
@@ -17,15 +15,10 @@ use super::relay::AdmittedService;
 
 /// Deadline for the agent's response head.
 const HEAD_TIMEOUT: Duration = Duration::from_secs(10);
-/// Longest one stream may stay open.
 const STREAM_TIMEOUT: Duration = Duration::from_secs(3600);
-/// Largest response body accepted for one stream.
 const MAX_RESPONSE_BYTES: u64 = 128 * 1024 * 1024;
-/// Largest single forwarded header value.
 const MAX_HEADER_VALUE_BYTES: usize = 2 * 1024;
 
-/// Bounds for one agent hop.
-///
 /// Production uses the fixed constants above; tests inject small limits
 /// through [`send_to_agent_with_limits`] so timeout and overflow paths run
 /// in milliseconds without weakening the production bounds.
@@ -51,7 +44,6 @@ pub(crate) struct AgentReply {
     pub(crate) body: AgentBody,
 }
 
-/// Body stream yielding one agent chunk at a time.
 pub(crate) struct AgentBody {
     stream: std::pin::Pin<Box<dyn Stream<Item = std::io::Result<Vec<u8>>> + Send>>,
 }
@@ -62,22 +54,14 @@ impl AgentBody {
     }
 }
 
-/// Why the agent hop failed. Fixed variants only: no upstream diagnostic
-/// text is ever echoed, and the token never appears in any message.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum AgentError {
-    /// The stream was cancelled (stop, tunnel loss, or client drop).
     Cancelled,
-    /// The agent answered 404 for the relayed resource.
     NotFound,
-    /// The agent did not answer in time.
     Timeout,
-    /// The tunnel or agent is unreachable, or the response is unusable.
     Unavailable,
 }
 
-/// Send one assembled request to the admitted private target.
-///
 /// `body` must already be the exact declared bytes; this function never
 /// reframes or re-lengths it. Only `content-type` and `accept` cross to the
 /// agent; the per-environment credential travels as Basic auth derived from
@@ -115,8 +99,6 @@ pub(crate) struct AgentSendRequest<'a> {
     pub(crate) limits: &'a HttpLimits,
 }
 
-/// [`send_to_agent`] with caller-supplied bounds.
-///
 /// Test-only entry in practice: fast timeout and overflow tests inject tiny
 /// limits here while production always passes [`PROD_LIMITS`].
 pub(crate) async fn send_to_agent_with_limits(
@@ -210,8 +192,6 @@ pub(crate) async fn send_to_agent_with_limits(
     })
 }
 
-/// Only `content-type` and `accept` may cross to the agent, parsed back
-/// from the `name: value` entries the control plane admitted.
 fn permitted_agent_headers(entries: &[String]) -> Vec<(String, String)> {
     let mut headers = Vec::new();
     for entry in entries {
@@ -234,9 +214,6 @@ fn permitted_agent_headers(entries: &[String]) -> Vec<(String, String)> {
     headers
 }
 
-/// Only the reply headers the control plane permits travel back, so a
-/// relayed response can never set a cookie or redirect its caller even
-/// before the gateway filters it again.
 fn permitted_reply_headers(headers: &reqwest::header::HeaderMap) -> Vec<String> {
     let mut permitted = Vec::new();
     for name in ["content-type", "cache-control", "retry-after"] {

@@ -1,11 +1,3 @@
-//! Authenticated reverse-relay tunnel ingress (issue 749 P2b).
-//!
-//! Thin module entry. A manager opens this endpoint once and keeps it for the
-//! lifetime of its connectivity; the control plane then relays a tenant's
-//! private agent HTTP through it. The endpoint carries no tenant data of its
-//! own: it authenticates the manager, binds the connection to that manager
-//! alone, and hands the socket to the connection task.
-
 mod connection;
 
 use axum::{
@@ -51,10 +43,6 @@ pub async fn runner_manager_service_relay(
     let admission = connection::admit(registry.clone(), manager.runner_manager_id)?;
     let manager_id = manager.runner_manager_id;
     let socket = upgrade
-        // Bound both the whole message and the single frame at the upgrade,
-        // before anything is buffered: the relay's own 64 KiB transport
-        // bound is enforced by the codec rather than after a read that
-        // already paid for the bytes.
         .max_message_size(MAX_WS_MESSAGE_BYTES)
         .max_frame_size(MAX_WS_MESSAGE_BYTES)
         .protocols([RELAY_PROTOCOL_VERSION.to_string()])
@@ -64,10 +52,6 @@ pub async fn runner_manager_service_relay(
     Ok(socket.into_response())
 }
 
-/// True when the peer offered the relay subprotocol in its handshake.
-///
-/// Checked rather than assumed: without it the connection would be upgraded
-/// and then carry frames no peer in this protocol could interpret.
 fn offers_relay_protocol(headers: &HeaderMap) -> bool {
     let Some(offered) = headers.get("sec-websocket-protocol") else {
         return false;

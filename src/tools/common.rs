@@ -42,9 +42,6 @@ pub enum ToolError {
     Internal(#[from] anyhow::Error),
 }
 
-/// Every field of these always-serialized patch objects is part of the wire
-/// contract, including null-valued optionals. Derive the required names from
-/// the generated properties so the schema cannot drift from the object shape.
 fn require_all_object_properties(schema: &mut Schema) {
     let object = schema
         .as_object_mut()

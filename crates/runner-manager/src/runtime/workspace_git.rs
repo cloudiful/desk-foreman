@@ -1,12 +1,3 @@
-//! Fixed paths and sanitized Git configuration for automatic native Git
-//! (issue 1180 P28).
-//!
-//! The capability lives only in `/run/df-git/capability` on a small tmpfs. The
-//! helper script is static, contains no token, and is invoked through
-//! `/bin/sh` because the mount is `noexec`. A companion `allowed-origins` file
-//! holds the exact gateway origin for the current dispatch; the helper answers
-//! only a matching challenge and stays silent for every other origin.
-//!
 //! Git never receives a program path for the credential material: the native
 //! `credential.helper` is configured at process scope for every shell exec, so
 //! even the first clone of a workspace that has no `.git/config` yet resolves
@@ -121,10 +112,6 @@ fn canonical_origin(url: &str) -> Option<(String, String, Option<u16>)> {
     Some((scheme.to_string(), host, port))
 }
 
-/// Process-scope Git configuration injected into every shell exec.
-///
-/// The values are static: the capability itself stays in the tmpfs file that
-/// the helper reads per dispatch.
 pub(crate) fn process_config_env() -> Vec<(&'static str, String)> {
     vec![
         ("GIT_CONFIG_COUNT", "2".to_string()),
@@ -135,9 +122,6 @@ pub(crate) fn process_config_env() -> Vec<(&'static str, String)> {
     ]
 }
 
-/// Process environment for Git shells: the process-scope configuration plus an
-/// empty `GIT_ASKPASS` and disabled terminal prompts.
-///
 /// An empty `GIT_ASKPASS` is ignored by Git (it has no program to exec), so it
 /// neutralizes a stale askpass value on runners that were created before the
 /// helper became the only credential route, and a missing helper then fails

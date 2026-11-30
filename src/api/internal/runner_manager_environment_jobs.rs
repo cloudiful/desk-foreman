@@ -1,12 +1,3 @@
-//! Durable assigned-manager environment-job transport (issue 742 P2).
-//!
-//! Thin wiring between the internal runner-manager routes and the durable
-//! environment-job dispatch helpers. The reserved opaque wire identity
-//! `envjob:<UUID>` keeps durable jobs disjoint from the legacy in-memory
-//! broker, so a result either routes here or to the unchanged legacy path,
-//! never both. The authenticated manager identity is established by the
-//! caller before either route runs.
-
 use axum::{
     Json,
     extract::{Path, State},
@@ -34,8 +25,6 @@ use crate::{
 
 use runner_protocol::execution_environment::ExecutionEnvironmentWorkspaceScope;
 
-/// Derive the server-side dispatch scope for one stored ensure environment.
-///
 /// This is freshness of a previously authorized intent, not new caller proof:
 /// the stored binding must still be active/resource-owned with a live lease,
 /// and the relative suffix is derived lexically from the trusted CP root. No
@@ -268,11 +257,6 @@ pub(super) fn routes_to_durable_handler(job_id: &str) -> bool {
     is_environment_job_wire_id(job_id)
 }
 
-/// Claim the next pending durable job assigned to `manager_id`, if any.
-///
-/// Legacy ensure/stop payloads remain owner-only. Preparation and task
-/// execution use strict shared DTOs built entirely from stored task, seed and
-/// environment identity; no caller-selected host input enters the manager job.
 pub(super) async fn next_assigned_environment_job(
     state: &AppState,
     manager_id: i64,
@@ -286,9 +270,6 @@ pub(super) async fn next_assigned_environment_job(
         return Ok(None);
     };
     let kind = environment_job_wire_kind(&row).map_err(AppError::internal)?;
-    // A preparation carries the seed's identity so the manager knows exactly
-    // what to fetch and verify; the bytes themselves come from the dedicated
-    // authenticated seed route. Legacy ensure/stop keep the owner-only payload.
     let payload = if row.job_kind == "prepare_native_task" {
         let task_id = row.native_task_id.ok_or_else(|| {
             AppError::internal(anyhow::anyhow!("preparation job carries no native task"))
@@ -392,7 +373,6 @@ pub(super) async fn next_assigned_environment_job(
 }
 
 /// Expire at most one overdue export environment of the authenticated manager.
-///
 /// The native expiry of the domain covers the preparation, start and stop
 /// jobs; an export job that was never claimed has no other expiry path. The
 /// preflight runs before the claim in its own transaction, so the expiry and
@@ -419,8 +399,6 @@ async fn expire_one_overdue_export_environment(
     Ok(())
 }
 
-/// Route one durable result id to the durable handler and map its typed
-/// outcome to an HTTP status.
 pub(super) async fn complete_environment_job_result(
     state: &AppState,
     manager_id: i64,
@@ -493,8 +471,6 @@ pub async fn task_seed_for_preparation_job(
     )
     .await
     .map_err(|error| match error {
-        // A foreign, absent or non-live job discloses nothing: it is a plain
-        // 404, never a 500 that would hint at internals.
         crate::db::execution_environments::tasks::seeds::SeedError::NotFound => {
             AppError::not_found("preparation job not found")
         }

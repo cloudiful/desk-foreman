@@ -1,12 +1,3 @@
-//! Native task cancellation (issue 753 P1).
-//!
-//! Cancel is a decision about proof, not about intent. A task with no
-//! candidate generation and no dispatched job reference provably never
-//! started, so it is voided and its environment and binding are freed. Any
-//! other task may already have a writer, so it is marked `uncertain`: both
-//! active indexes keep counting it, and it keeps blocking until an operator
-//! resolves it. No stop is inferred or dispatched here.
-
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -50,7 +41,6 @@ pub(super) async fn cancel(
         return Err(NativeTaskError::NotFound);
     }
 
-    // A candidate generation or any dispatched job means a writer may exist.
     let dispatched = count_job_references(&mut tx, task_id)
         .await
         .map_err(internal)?;
@@ -66,8 +56,6 @@ pub(super) async fn cancel(
             .await
             .map_err(internal)?
             .ok_or(NativeTaskError::NotFound)?;
-        // Only a provably-never-started task frees the environment anchor;
-        // an uncertain task deliberately keeps it.
         clear_environment_active_task(&mut tx, application_id, environment_id, task_id)
             .await
             .map_err(internal)?;

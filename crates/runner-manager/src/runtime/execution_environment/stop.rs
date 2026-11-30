@@ -1,6 +1,5 @@
 //! Confirmed environment stop (issue 739 P1, bounded/owner-checked in 740
 //! P1, durable-barriered in 742 P1).
-//!
 //! Stop no longer requires creation to be enabled: an existing environment
 //! must stay stoppable even when new creation is disabled. After deriving
 //! the owner it acquires the same durable per-environment reservation,
@@ -17,7 +16,6 @@
 //! unrecognized identity refuses. Never checks `active_ops` as a substitute
 //! for termination, never removes the durable volume, and never treats
 //! transport, parse, timeout, or permission failures as absence.
-//!
 //! Persisted stop intent and actual stop acknowledgment stay distinct: the
 //! barrier is written before the destructive step, so a failed or timed-out
 //! stop still closes the old generation to a late ensure while never
@@ -36,8 +34,6 @@ use super::tombstone::{TombstoneStore, record_stopped};
 use crate::runtime::docker::DockerRunnerBackend;
 use crate::runtime::docker_command::is_missing_container_error;
 
-/// Confirmed stop for one exact generation.
-///
 /// Returns `confirmed=true` only when a present matching container was
 /// removed by its verified id and a final inspect proves both that id and the
 /// canonical name absent, or when the preflight was positively absent. All
@@ -53,9 +49,6 @@ pub async fn stop_execution_environment(
         protocol::validate_environment_owner(&request.owner).map_err(|e| anyhow::anyhow!(e))?;
     let environment_id = environment_id.to_string();
 
-    // Identity validation and hardening stay; only the ensure-enabled
-    // precondition is dropped so disabled creation cannot strand an
-    // existing environment.
     let deadline = profile.operation_deadline()?;
     let state_dir = profile.ensure_state_dir()?;
     deadline.remaining_ms()?;
@@ -83,9 +76,6 @@ pub async fn stop_execution_environment(
 
         let container_name = request.owner.container_name();
 
-        // Preflight: positively absent confirms with no destructive command;
-        // a present container is only touched after its labels match and it
-        // carries a verifiable id, which is the only removal target.
         let preflight =
             inspect_environment_container(backend, &container_name, deadline.remaining_ms()?)
                 .await?;
@@ -126,9 +116,6 @@ pub async fn stop_execution_environment(
             });
         };
 
-        // A matching container may still hold its mounts even when it already
-        // reports exited/dead, so remove it by the verified id in every
-        // present case. The canonical name is never used as a fallback.
         stop_and_remove_within(backend, &verified_id, profile, &deadline).await?;
 
         // Confirmation requires positive absence of both the captured id and
@@ -177,7 +164,6 @@ pub async fn stop_execution_environment(
 }
 
 /// Bounded `stop` plus `rm`/`rm -f` escalation for a verified owner.
-///
 /// The graceful stop is bounded by `min(stop_timeout, remaining)`; removal
 /// and force removal consume the remaining aggregate budget. Missing at
 /// any step is quiescent. Every command reuses the bounded command runner,

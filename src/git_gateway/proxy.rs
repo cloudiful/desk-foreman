@@ -239,7 +239,6 @@ where
 }
 
 /// Select the Basic credential for an upstream request.
-///
 /// An upstream with no username needs no authentication. A username with a
 /// plaintext secret is forwarded. A legacy row that still carries only an
 /// encrypted ciphertext has no usable plaintext, so the gateway fails closed

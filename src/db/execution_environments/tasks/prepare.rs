@@ -1,10 +1,3 @@
-//! Durable native-task preparation (issue 753 P2b).
-//!
-//! Scheduling records a durable intent for the task's original manager to
-//! materialize the task's sealed seed into a private checkout. This module is
-//! control-plane only: it enqueues and reads the durable job, moves the task to
-//! `preparing`, and never dispatches, mounts or starts anything.
-
 mod complete;
 mod schedule;
 mod types;
@@ -32,7 +25,6 @@ pub async fn prepare_native_task(
     schedule::schedule(pool, application_id, environment_id, task_id, &request).await
 }
 
-/// Read the durable preparation of one owned task.
 pub async fn find_native_task_preparation(
     pool: &PgPool,
     application_id: i64,

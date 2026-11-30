@@ -25,7 +25,6 @@ use crate::runtime::{
     },
 };
 
-/// Stop one exact native task and prove both runtime and preparation quiescence.
 pub(crate) async fn stop_native_task(
     backend: &DockerRunnerBackend,
     profile: &ExecutionEnvironmentProfile,
@@ -64,9 +63,6 @@ pub(crate) async fn stop_native_task(
         backend.service_cancel().cancel_environment(&environment_id);
         deadline.remaining_ms()?;
 
-        // Preparation and start use the same environment/file locks. The task
-        // lock additionally covers direct in-process store users and protects
-        // the workspace view through the final container inspection.
         let workspace = tokio::time::timeout(
             deadline.remaining()?,
             store.lock_workspace_for_stop(&environment_id, request.task.task_id, uid),

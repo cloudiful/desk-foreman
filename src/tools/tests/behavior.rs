@@ -631,7 +631,6 @@ async fn glob_stderr_is_not_treated_as_path() {
         !result.matches.iter().any(|p| p.contains("warning")),
         "stderr should not become path"
     );
-    // truncation should be based on stdout only, not combined output
     assert!(!result.truncated);
 }
 
@@ -671,7 +670,6 @@ async fn patch_context_not_found_is_a_domain_result() {
     )
     .expect("consistent json text");
     assert_eq!(text, structured);
-    // ensure generic invalid_input still maps to generic code for other failures
     let generic = common::tool_error_result(ToolError::InvalidInput("bad patch".to_string()))
         .expect("generic");
     let generic_payload = generic.structured_content.expect("structured");
@@ -876,8 +874,6 @@ type DiagnosticSample = (
     Option<u32>,
 );
 
-/// Every fixed diagnostic code with a canonical stage and nullable fields.
-/// The values come from the real SDK constructor, never a copied message table.
 fn sample_patch_diagnostics() -> Vec<DiagnosticSample> {
     vec![
         (

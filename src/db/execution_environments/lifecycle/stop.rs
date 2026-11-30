@@ -1,5 +1,3 @@
-//! Stop orchestration (issue 742 P3).
-//!
 //! One owner-scoped transaction: expire overdue jobs, lock the environment row,
 //! refuse a stop without a provision candidate, reconcile a same-token replay,
 //! refuse a stop already in flight, and admit exactly one stop intent. The
@@ -46,7 +44,6 @@ pub async fn stop_execution_environment(
         return Err(LifecycleError::NotFound);
     };
 
-    // Same-token replay of an identical stop intent never increments again.
     if let Some(existing) =
         find_job_by_token(&mut tx, application_id, environment_id, operation_token).await?
     {
@@ -83,8 +80,6 @@ pub async fn stop_execution_environment(
         });
     }
     if environment.state == LIFECYCLE_STATE_REPLACED {
-        // The candidate is already durably stopped; a replacement is the next
-        // valid operation, not another stop.
         return Err(LifecycleError::UnresolvedBlockers);
     }
 
@@ -106,8 +101,6 @@ pub async fn stop_execution_environment(
         match stop.state.as_str() {
             "pending" | "claimed" => return Err(LifecycleError::StopInFlight),
             "succeeded" => {
-                // Already confirmed and awaiting status reconciliation; do not
-                // admit a second stop.
                 return Ok((
                     environment_descriptor(
                         &environment,

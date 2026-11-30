@@ -1,5 +1,4 @@
 //! Native task release against a confirmed stop proof (issue 764 P1).
-//!
 //! Release is the only path that frees an executed task. The durable proof must
 //! belong to this task, come from its original manager, target its candidate,
 //! confirm the environment stopped, and prove preparation quiescence. A stale,
@@ -115,10 +114,6 @@ async fn find_stop_proof(
     .await?)
 }
 
-/// Every proof fact, checked together: kind, success, the task's own manager,
-/// the task's own generation, the typed native-task link, and positive
-/// quiescence from the existing confirmed-stop helper.
-///
 /// The task's target, its container generation, and the proof's target must be
 /// the same generation: a stop receipt for an older or newer container never
 /// proves this task's historical execution stopped.
@@ -252,8 +247,6 @@ mod tests {
             Some(&proof(Some(task.task_id), 7, 4, "succeeded", unconfirmed)),
             &task
         ));
-        // A positive flag with an observation that is not a confirmed stopped
-        // state is equally not a receipt.
         let invalid_observation = serde_json::json!({
             "outcome": "stop_confirmed",
             "observed_state": "running",
@@ -270,7 +263,6 @@ mod tests {
             )),
             &task
         ));
-        // A missing or unparsable result is equally not a confirmation.
         let mut empty = proof(Some(task.task_id), 7, 4, "succeeded", confirmed());
         empty.result = None;
         assert!(!proof_matches_task(Some(&empty), &task));

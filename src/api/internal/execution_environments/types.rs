@@ -1,5 +1,3 @@
-//! Wire shapes for durable execution environments (issue 737 P1).
-//!
 //! Requests carry only the fenced inputs: `ensure` takes the opaque
 //! external user plus the opaque agent-neutral runtime kind;
 //! `invalidate` takes the expected generation plus an optional reason.

@@ -1,10 +1,7 @@
-//! Tunnel frame routing on the manager side (issue 749 P2d).
-//!
 //! Split from [`super::conn`]: this owns the per-tunnel stream tables and
 //! every inbound-frame decision, while the connection owns the socket and
 //! the writer. Routing never awaits agent HTTP; serving runs on per-stream
 //! tasks spawned from here.
-//!
 //! Multiplex (`df-env-http.v2`): request bodies assemble in parallel by
 //! identifier — `Open`, data frames and `RequestEnd` each carry their own
 //! stream — while any number serve concurrently under the fixed quotas.
@@ -24,7 +21,6 @@ use tokio::sync::mpsc;
 use super::conn_state::ConnState;
 use super::streams::{ExecStream, OutMsg, StreamSlot, decode_data_frame, serve_slot};
 
-/// Handle one inbound control frame.
 pub(crate) async fn dispatch_control<E: ExecStream + 'static>(
     exec: &Arc<E>,
     state: &Arc<Mutex<ConnState>>,
@@ -42,14 +38,10 @@ pub(crate) async fn dispatch_control<E: ExecStream + 'static>(
         RelayControl::Open(open) => dispatch_open(state, open, out).await,
         RelayControl::RequestEnd(frame) => dispatch_request_end(exec, state, frame, out),
         RelayControl::Cancel(frame) => dispatch_cancel(state, frame),
-        // The control plane never answers; anything response-shaped from
-        // that direction is a violation.
         RelayControl::ResponseHead(_) | RelayControl::End(_) | RelayControl::Error(_) => false,
     }
 }
 
-/// Start assembling one stream.
-///
 /// A reused identifier — live or recently closed — is refused with an
 /// attributed fixed error while the tunnel stays up; a quota overflow or an
 /// oversized declaration is refused the same way. A malformed open tears
@@ -96,8 +88,6 @@ pub(crate) async fn dispatch_open(
     }
 }
 
-/// Count one more stream against the fixed quotas.
-///
 /// Assembling bodies and serving responses both count: a slow body and a
 /// long-lived event stream occupy the same bounded slots.
 fn check_quotas(guard: &ConnState, open: &OpenFrame) -> Result<(), RelayErrorCode> {
@@ -120,9 +110,6 @@ fn check_quotas(guard: &ConnState, open: &OpenFrame) -> Result<(), RelayErrorCod
     Ok(())
 }
 
-/// Close one assembling request and serve it on its own task, if exactly
-/// its declared body arrived.
-///
 /// Unknown, already-serving, or recently closed identifiers are discarded:
 /// a delayed duplicate completion must never kill an unrelated live stream.
 /// A short or oversized body fails only its own stream with an attributed
@@ -137,7 +124,6 @@ pub(crate) fn dispatch_request_end<E: ExecStream + 'static>(
     let assembled = {
         let mut guard = state.lock().expect("tunnel state poisoned");
         let Some(slot) = guard.assembling.get_mut(&id) else {
-            // Delayed, duplicate, or forged completion: isolated, not fatal.
             return true;
         };
         match slot.finish_request(&frame) {
@@ -188,11 +174,6 @@ pub(crate) fn dispatch_request_end<E: ExecStream + 'static>(
     true
 }
 
-/// Cancel exactly the named stream.
-///
-/// Assembling bodies are forgotten, serving tasks are aborted and forgotten;
-/// unknown or already-closed identifiers are acknowledged without effect so
-/// delayed cancels can never kill an unrelated live stream.
 pub(crate) fn dispatch_cancel(state: &Arc<Mutex<ConnState>>, frame: StreamFrame) -> bool {
     let mut guard = state.lock().expect("tunnel state poisoned");
     let id = frame.stream_id;
@@ -205,16 +186,9 @@ pub(crate) fn dispatch_cancel(state: &Arc<Mutex<ConnState>>, frame: StreamFrame)
         guard.remember_closed(id);
         return true;
     }
-    // Nothing to cancel is an ack, whether unknown or already closed.
     true
 }
 
-/// Handle one inbound data frame, routed by its stream identifier.
-///
-/// A frame for a stream that already finished, is serving, or never
-/// existed is discarded: the caller left before its peer stopped writing,
-/// or the identifier is forged. An oversized or out-of-order slice fails
-/// only its own assembling stream with an attributed error.
 pub(crate) async fn dispatch_data(
     state: &Arc<Mutex<ConnState>>,
     raw: &[u8],
@@ -229,7 +203,6 @@ pub(crate) async fn dispatch_data(
     };
     let mut guard = state.lock().expect("tunnel state poisoned");
     let Some(slot) = guard.assembling.get_mut(&id) else {
-        // Serving, closed, or unknown: isolated, not fatal.
         return true;
     };
     match slot.push_data(&payload) {
@@ -247,7 +220,6 @@ pub(crate) async fn dispatch_data(
     }
 }
 
-/// Send one attributed fixed error frame without touching any stream's quota.
 async fn send_fixed_error(
     out: &mpsc::Sender<OutMsg>,
     stream_id: RelayId,
@@ -261,7 +233,6 @@ async fn send_fixed_error(
     out.send(OutMsg::Text(text)).await.is_ok()
 }
 
-/// Attributed error frame for lock-free failure paths.
 fn attributed_error(stream_id: RelayId, code: RelayErrorCode) -> OutMsg {
     use runner_protocol::service_relay::ErrorFrame;
     match encode_control(&RelayControl::Error(ErrorFrame { stream_id, code })) {

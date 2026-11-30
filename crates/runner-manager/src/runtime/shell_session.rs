@@ -21,7 +21,6 @@ pub(super) enum InputFailureStage {
     Flush,
 }
 
-/// Input write or flush failure; retains the I/O cause and never the input.
 #[derive(Debug)]
 pub(super) struct InputFailure {
     session_id: u64,
@@ -71,8 +70,6 @@ impl From<InputFailureStage> for SessionInputStage {
     }
 }
 
-/// A retained-input failure with its fixed stage; the original error keeps its
-/// Display and source chain for the job response.
 pub(super) struct SessionInputFailure {
     stage: SessionInputStage,
     error: anyhow::Error,
@@ -172,12 +169,6 @@ pub(super) struct ShellSession {
     pub(super) id: u64,
     pub(super) writer: Mutex<Box<dyn AsyncWrite + Send + Unpin>>,
     pub(super) child: Mutex<Child>,
-    /// Original process-group id captured at spawn (PID==PGID via
-    /// `process_group(0)` / PTY `setsid`). Retained so orphan grandchildren
-    /// can still be signalled after the parent exits and `child.id()`
-    /// becomes `None` via `try_wait` reaping. Without this the
-    /// `try_wait`-is-Some fast path would skip the group kill and leave
-    /// orphans writing after handover (review 4152 P1).
     pub(super) pgid: Option<u32>,
     pub(super) state: Mutex<SessionState>,
     pub(super) max_output_bytes: usize,
@@ -193,8 +184,6 @@ impl ShellSession {
         output_is_combined: bool,
         retain_output: bool,
     ) -> Self {
-        // Capture before the move into the mutex: after `try_wait` reaps,
-        // `child.id()` becomes `None` and the orphan group would be lost.
         let pgid = child.id();
         Self {
             id,
@@ -454,12 +443,6 @@ impl ShellSession {
         self.state.lock().await.last_activity
     }
 
-    /// Best-effort orphan-group kill for a naturally-exited parent.
-    ///
-    /// Called before the manager removes a completed session so
-    /// backgrounded grandchildren cannot outlive the map entry and later
-    /// write after handover. Uses the spawn-captured PGID, never
-    /// `child.id()` (which is `None` after reap).
     pub(super) async fn reap_orphan_group(&self) {
         if let Err(error) = super::process_termination::kill_orphan_group(self.pgid).await {
             tracing::warn!(pgid = ?self.pgid, error = %error, "orphan group kill failed after parent exit");

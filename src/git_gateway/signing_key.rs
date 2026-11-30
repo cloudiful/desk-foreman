@@ -1,5 +1,3 @@
-//! Automatic DB-backed capability signing key (issue 1180 P39).
-//!
 //! The key is generated once with the platform CSPRNG and persisted in the
 //! `git_gateway_signing_key` singleton row. Concurrent instances race on one
 //! `INSERT ... ON CONFLICT DO NOTHING` and then read the persisted winner, so
@@ -16,8 +14,6 @@ use sqlx::PgPool;
 
 pub const SIGNING_KEY_LEN: usize = 32;
 
-/// Build an HMAC key from exactly 32 bytes. Used by startup after the
-/// persisted row is read and by test fixtures that need a deterministic key.
 pub fn from_bytes(bytes: &[u8]) -> anyhow::Result<hmac::Key> {
     if bytes.len() != SIGNING_KEY_LEN {
         bail!("Git gateway signing key must be exactly {SIGNING_KEY_LEN} bytes");
@@ -25,8 +21,6 @@ pub fn from_bytes(bytes: &[u8]) -> anyhow::Result<hmac::Key> {
     Ok(hmac::Key::new(hmac::HMAC_SHA256, bytes))
 }
 
-/// Return the persisted signing key, creating it on first startup.
-///
 /// The insert is newline-terminated static SQL so the race between concurrent
 /// instances resolves to the single persisted row instead of two keys.
 #[derive(sqlx::FromRow)]
@@ -97,9 +91,6 @@ mod tests {
         Ok(())
     }
 
-    /// Connect only to the exact issue-owned test database after proving both
-    /// the URL endpoint and the live database identity/ownership. Runs before
-    /// any cleanup DELETE.
     async fn guarded_issue_pool() -> PgPool {
         let url = std::env::var("P29A_TEST_DATABASE_URL")
             .expect("P29A_TEST_DATABASE_URL must point at the issue-owned test database");

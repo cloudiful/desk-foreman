@@ -1,10 +1,7 @@
-//! Wire shapes for durable native task intents (issue 753 P1).
-//!
 //! A task request carries only the fenced inputs: the caller-known task UUID,
 //! the workspace binding it is authorized against, the subject the
 //! environment belongs to, the current generation fence, and an opaque
 //! operation token.
-//!
 //! The task UUID is an identifier, not a credential. Nothing here accepts a
 //! host path, an image, a manager, a port, a state volume, a credential or an
 //! application id: unknown fields are denied so a spoofed application or a
@@ -134,7 +131,6 @@ pub struct NativeTaskDescriptor {
 }
 
 impl NativeTaskDescriptor {
-    /// Project one stored row into its wire shape.
     pub fn from_task(task: &crate::db::execution_environments::NativeTask) -> Self {
         Self {
             task_id: task.task_id,

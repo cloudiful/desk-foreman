@@ -1,17 +1,12 @@
 //! Host-filesystem guards for the credential store (issue 749 P2a repair).
-//!
 //! The credential lives under the manager's own state root, and that chain
 //! of directories is as much a part of the trust boundary as the file mode
 //! is: a credential directory another user can write would let that user
 //! replace the credential, regardless of the file's own permissions.
-//!
-//! ## What is closed, and what is assumed
-//!
 //! Every property below is read from the object itself — a symlink check
 //! with `symlink_metadata`, a file's mode/owner/size from `fstat` on the
 //! open handle — so a swap after the checks cannot change what the read
 //! returns.
-//!
 //! What std cannot offer is an `O_NOFOLLOW` open or a resolved-handle
 //! comparison, so the store additionally requires its root to be a
 //! **trusted, manager-owned directory tree that no other local account can
@@ -36,7 +31,6 @@ pub(crate) const CREDENTIAL_DIR_MODE: u32 = 0o700;
 /// Reject anything in the directory chain that is a link, and require each
 /// existing directory to be owned by the manager and not group or world
 /// accessible.
-///
 /// Called on both create and reuse, so a directory that was permissive when
 /// it was first created is caught on a later read rather than trusted.
 pub(crate) fn validate_directory_chain(root: &Path, directory: &Path) -> anyhow::Result<()> {
@@ -81,8 +75,6 @@ pub(crate) fn prepare_private_directory(root: &Path, directory: &Path) -> anyhow
     validate_directory_chain(root, directory)
 }
 
-/// Require that an existing directory is owned by `uid` and not group or
-/// world accessible.
 pub(crate) fn assert_private_directory(directory: &Path, uid: u32) -> anyhow::Result<()> {
     let metadata = fs::symlink_metadata(directory)
         .map_err(|error| anyhow::anyhow!("failed to inspect the credential directory: {error}"))?;
@@ -116,7 +108,6 @@ pub(crate) fn refuse_link_or_irregular(path: &Path) -> anyhow::Result<()> {
 
 /// Validate everything that can be known about the credential, using the
 /// open handle rather than the path, and return its contents.
-///
 /// Mode, owner, type, and size are all read from `fstat` on the handle, so a
 /// path swapped after the file was opened cannot change what this accepts or
 /// returns. The body is read through a bounded reader, so a file that grows
@@ -131,7 +122,6 @@ pub(crate) fn read_credential_from_handle(
 
 /// Same validation as [`read_credential_from_handle`], returning the token
 /// for the actual relay consumer.
-///
 /// Crate-private on purpose: the token must reach only the manager-side
 /// Basic-auth injection, never a DTO, a `Debug` format, a display string, or
 /// a log line. Callers must treat the return as a secret.
@@ -191,7 +181,6 @@ pub(crate) fn read_credential_token_from_handle(
     Ok(token.to_string())
 }
 
-/// fsync a directory so a rename into it is durable.
 pub(crate) fn sync_directory(directory: &Path) -> anyhow::Result<()> {
     File::open(directory)
         .map_err(|error| anyhow::anyhow!("failed to open the credential directory: {error}"))?

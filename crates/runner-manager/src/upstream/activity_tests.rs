@@ -225,7 +225,6 @@ fn activity_lease_is_visible_before_any_worker_future_and_drops_with_it() {
         "dropping the worker lease must release the registration"
     );
 
-    // Other and malformed kinds never register.
     let ignored = job(
         "cleanup_runner_owner",
         json!({ "WorkspaceBinding": { "workspace_binding_id": 5 } }),

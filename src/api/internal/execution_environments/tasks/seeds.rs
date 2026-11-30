@@ -1,10 +1,7 @@
-//! Authenticated immutable task input seed handlers (issue 753 P2a).
-//!
 //! Two operations on one task's sealed snapshot: seal it, and read it back.
 //! Both resolve the application identity from the bearer first — never from
 //! the body — and neither exposes a host path, a canonical root, a manager or
 //! a credential.
-//!
 //! The seal request body is bounded by the transport before it is decoded, so
 //! an oversized payload is refused without parsing it. Seed contents are an
 //! authorized artifact: they cross this boundary by design and are never
@@ -34,10 +31,6 @@ use crate::{
 
 use types::{NativeTaskSeedContent, NativeTaskSeedDescriptor, SeedNativeTaskRequest};
 
-/// Transport cap for one seed request body, applied before JSON decoding.
-///
-/// This is larger than the aggregate content ceiling because JSON escaping can
-/// expand contents; it bounds the request regardless.
 const MAX_SEED_REQUEST_BODY_BYTES: usize = 16 * 1024 * 1024;
 
 #[utoipa::path(
@@ -146,7 +139,6 @@ pub async fn find_native_task_seed_handler(
     Ok(Json(NativeTaskSeedContent::from(content)))
 }
 
-/// The declared request body length, when the caller supplied one.
 fn content_length(headers: &HeaderMap) -> Option<u64> {
     headers
         .get(CONTENT_LENGTH)
@@ -155,9 +147,6 @@ fn content_length(headers: &HeaderMap) -> Option<u64> {
 }
 
 /// The status a content-rule refusal maps to.
-///
-/// Size ceilings are `413`; every shape rule is `400`. The split is decided by
-/// the bounds type, not by the HTTP layer.
 fn bounds_status(error: SeedBoundsError) -> StatusCode {
     match error {
         SeedBoundsError::TooManyEntries
@@ -172,9 +161,6 @@ fn bounds_status(error: SeedBoundsError) -> StatusCode {
 }
 
 /// Map a stored-state refusal to a stable status.
-///
-/// No variant reveals whether a foreign task, environment or snapshot exists:
-/// a foreign or absent resource is a plain `404`.
 fn map_seed_error(error: SeedError) -> AppError {
     match error {
         SeedError::NotFound => AppError::not_found("native task input snapshot not found"),

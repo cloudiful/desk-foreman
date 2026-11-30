@@ -1,20 +1,15 @@
 //! Lease-related runner session helpers.
-//!
-//! Focused cancellation regressions live in `lease_takeover_tests.rs` with
-//! fakes in `lease_test_support.rs` to keep this file under the 400-line cap.
 
 use runner_protocol::{CancelSessionRequest, RunnerOwner};
 
 use crate::{AppState, db::types::WorkspaceLeaseCancellationOutcome};
 
 /// Cancel every runner session scoped to the binding and verify quiescence.
-///
 /// Cancels every session whose `RunnerOwner::WorkspaceBinding { workspace_binding_id }`
 /// matches `binding_id`. The helper is binding-scoped, not strictly
 /// previous-owner scoped: any runner session that targets the binding is
 /// cancelled because such sessions share filesystem and runner state with
 /// the displaced lease.
-///
 /// Each `cancel_session` call is awaited, so a returned outcome reflects
 /// completed cancellations rather than best-effort fire-and-forget
 /// requests. After the per-session cancels the helper lists sessions again
@@ -27,7 +22,6 @@ use crate::{AppState, db::types::WorkspaceLeaseCancellationOutcome};
 /// because the workspace is a host bind mount; the container is recreated
 /// on demand, so retry stays safe. Any container-stop failure also flips
 /// `succeeded` to false (fail closed).
-///
 /// Errors are surfaced via the returned [`WorkspaceLeaseCancellationOutcome`]
 /// rather than propagating as `AppError`. The takeover transaction awaits
 /// this helper while still holding the binding row lock and rolls back
@@ -61,7 +55,6 @@ where
 {
     let mut outcome = WorkspaceLeaseCancellationOutcome {
         attempted: true,
-        // Default to success; failure paths explicitly flip this to false.
         succeeded: true,
         sessions_cancelled: 0,
         error: None,
@@ -173,9 +166,6 @@ where
     outcome
 }
 
-// Test modules live in sibling files to keep this helper under the 400-line
-// cap. The shared fake runner is registered once at the crate root; only the
-// takeover regression module is wired here so `admin.rs` stays untouched.
 #[cfg(test)]
 #[path = "lease_takeover_tests.rs"]
 mod lease_takeover_tests;

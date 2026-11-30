@@ -1,6 +1,5 @@
 //! Aggregate operation-deadline tests (issue 740 P1, durable barrier in
 //! 742 P1, `#[cfg(test)]`).
-//!
 //! Deterministic fake-CLI hang fakes prove that a stall at the lock, ps,
 //! volume, run, start or final inspect ends within the configured
 //! aggregate deadline with an error, never a success, and that the bounded
@@ -170,7 +169,6 @@ mod deadline_cases {
         let state = support::state_dir(temp.path());
         let log = temp.path().join("run.log");
         std::fs::write(&log, "").expect("seed log");
-        // `volume` and `ps` exit 0 (empty ps), so the `run` step is reached.
         let fake = support::write_hang_fake(temp.path(), "docker-hang-run", &log, "run");
         let backend = support::backend_with_cli(&fake.to_string_lossy());
 

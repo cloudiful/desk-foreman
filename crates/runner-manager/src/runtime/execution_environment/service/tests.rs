@@ -1,6 +1,5 @@
 //! Private-service profile and credential tests (issue 749 P2a,
 //! `#[cfg(test)]`).
-//!
 //! Covers the all-or-none profile rule, the argv authority of the network
 //! and env-file, and the credential's stability, rotation, and refusal of
 //! anything that fails a trust check. Filesystem only: no Docker, no

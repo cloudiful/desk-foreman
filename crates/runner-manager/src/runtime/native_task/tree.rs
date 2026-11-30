@@ -1,17 +1,3 @@
-//! Staging, verification and publishing of one checkout tree
-//! (issue 753 P2b).
-//!
-//! The tree is written into a private `.staging` directory that is a sibling of
-//! the final `tree`, then renamed into place. Nothing is ever written directly
-//! into a published tree, every component is created with `create_new` so an
-//! existing path is never overwritten, and each written file is validated
-//! against the open handle: regular, owner-only, owned by this manager, and
-//! exactly the expected length.
-//!
-//! After the copy the manifest is recomputed from the bytes on disk and
-//! compared with the digest the control plane sealed, so a truncated or
-//! corrupted write can never be published.
-
 use std::fs::{self, File, OpenOptions};
 use std::io::Write;
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
@@ -27,10 +13,6 @@ use self::validation::{
 };
 use super::paths::{TREE_DIR_MODE, TREE_FILE_MODE, refuse_link_or_irregular, validate_private_dir};
 
-/// Snapshot a prepared tree after verifying every entry is still manager-owned.
-///
-/// Used only before first task start: running replays intentionally do not read
-/// or compare edited task files with the sealed seed.
 pub(crate) fn snapshot_published_tree(tree_dir: &Path, uid: u32) -> anyhow::Result<SeedBundle> {
     validate_private_dir(tree_dir, uid)?;
     let mut files = Vec::new();
@@ -91,9 +73,6 @@ fn collect_snapshot(
     Ok(())
 }
 
-/// Stage every file of `files` (already in canonical path order) into
-/// `staging_dir`, verify the recomputed manifest, then publish by renaming the
-/// staging directory to `tree_dir`.
 pub(crate) fn stage_and_publish(
     staging_dir: &Path,
     tree_dir: &Path,
@@ -130,7 +109,6 @@ pub(crate) fn stage_and_publish(
         write_new_file(&target, file.content.as_bytes(), uid)?;
     }
 
-    // The bytes on disk are re-hashed before anything is published.
     let on_disk = read_back(staging_dir, files, uid)?;
     validate_tree_entries(staging_dir, files, uid)?;
     let recomputed = runner_protocol::manifest_sha256(&on_disk);
@@ -146,8 +124,6 @@ pub(crate) fn stage_and_publish(
     Ok(())
 }
 
-/// Validate a published tree against the sealed manifest and ownership.
-///
 /// Used on a replay: the tree must already match exactly, and it is not
 /// rewritten.
 pub(crate) fn validate_published_tree(
@@ -166,7 +142,6 @@ pub(crate) fn validate_published_tree(
     Ok(())
 }
 
-/// Re-read the tree and rebuild the manifest file list.
 fn read_back(
     tree_dir: &Path,
     files: &[SourceSeedSnapshotFile],
@@ -193,7 +168,6 @@ fn read_back(
     Ok(verified)
 }
 
-/// Create each missing directory of `target` under `base`, owner-only.
 fn create_chain(base: &Path, target: &Path, uid: u32) -> anyhow::Result<()> {
     validate_private_dir(base, uid)?;
     let relative = target.strip_prefix(base).unwrap_or(target);
@@ -247,7 +221,6 @@ fn write_new_file(path: &Path, content: &[u8], uid: u32) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// fsync every validated file and directory of a staged tree.
 fn sync_tree(dir: &Path, uid: u32) -> anyhow::Result<()> {
     validate_private_dir(dir, uid)?;
     for entry in fs::read_dir(dir)
@@ -274,7 +247,6 @@ fn sync_tree(dir: &Path, uid: u32) -> anyhow::Result<()> {
     sync_dir(dir)
 }
 
-/// fsync one directory.
 fn sync_dir(dir: &Path) -> anyhow::Result<()> {
     File::open(dir)
         .and_then(|file| file.sync_all())

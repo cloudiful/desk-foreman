@@ -1,12 +1,5 @@
 //! Hardened `docker run` argv for execution environments (issue 739 P1,
 //! trusted process command in 749 P1).
-//!
-//! Pure builders only: no Docker calls here so fake-CLI tests can assert
-//! labels, mounts, and hardening without a daemon. Legacy environment launch
-//! keeps its state-volume-only mount; native launch adds one server-derived
-//! task bind at the binding-scoped directory shared with the reuse/stop mount
-//! guards. No published ports or request-supplied host paths are accepted.
-//!
 //! The configured trusted command is appended verbatim as the container
 //! `CMD`, after the image. The image's own `ENTRYPOINT` therefore still
 //! decides what actually runs, so the configured image must be one whose
@@ -33,7 +26,6 @@ pub struct EnvironmentRunSpec<'a> {
     pub manager_id: &'a str,
     pub volume_name: &'a str,
     pub state_mount_target: &'a str,
-    /// Validated absolute working directory inside the state mount.
     pub state_workdir: &'a str,
     /// Validated trusted command argv, appended verbatim after the image.
     pub command: &'a [String],
@@ -52,13 +44,10 @@ pub struct EnvironmentRunSpec<'a> {
 /// read it.
 #[derive(Clone, Copy, Debug)]
 pub struct ServiceRunSpec<'a> {
-    /// Docker network the container joins explicitly.
     pub network: &'a str,
-    /// Host path passed to `--env-file`.
     pub credential_env_file: &'a str,
 }
 
-/// Build the hardened legacy environment argv, preserving its state-only mount.
 pub fn build_environment_run_argv(spec: &EnvironmentRunSpec<'_>) -> Vec<String> {
     build_environment_run_argv_with(
         spec,
@@ -72,8 +61,6 @@ pub fn build_environment_run_argv(spec: &EnvironmentRunSpec<'_>) -> Vec<String> 
     )
 }
 
-/// Build one scoped private-service launch.
-///
 /// The trusted image owns the entrypoint, so the command is empty; the
 /// workspace bind is the only extra mount and the state mount stays the
 /// existing durable volume. The state directory is passed as a non-secret
@@ -96,14 +83,8 @@ pub fn build_scoped_service_run_argv(
     )
 }
 
-/// Fixed root-only ownership script for one derived state volume root.
-///
-/// The uid and gid arrive as separate positional arguments, so no configured
-/// value is ever interpolated into the script text.
 const SCOPED_STATE_OWNERSHIP_SCRIPT: &str = "set -eu;chown \"$1:$2\" /state;chmod 0700 /state";
 
-/// Build the one-shot root-owned state alignment for a scoped service.
-///
 /// This temporary root container can only touch the derived named state
 /// volume at `/state`: no workspace bind, no service environment file, no
 /// credential, no published port, and no other source. The name is derived
@@ -163,12 +144,6 @@ pub fn build_scoped_state_ownership_argv(
     ]
 }
 
-/// Build one native-task launch with a typed identity and derived task bind.
-///
-/// The bind destination and the container working directory are the same
-/// binding-scoped directory from the shared protocol helper, while the host
-/// source stays the authorized checkout this manager already materialized.
-/// Nothing here is caller-provided.
 pub fn build_native_task_run_argv(
     spec: &EnvironmentRunSpec<'_>,
     task: &NativeTaskRuntimeIdentity,
@@ -293,9 +268,6 @@ fn build_environment_run_argv_with(
     args
 }
 
-/// Build `docker volume create` argv for the durable state volume.
-/// Invoked only by runtime code/tests through the fake harness, never as
-/// a live CLI during development.
 pub fn build_volume_create_argv(volume_name: &str, environment_id: &str) -> Vec<String> {
     vec![
         "volume".to_string(),

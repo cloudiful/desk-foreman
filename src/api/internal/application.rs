@@ -1,5 +1,3 @@
-//! Internal application-facing endpoints: capability introspection.
-
 use axum::{Json, extract::State, http::HeaderMap};
 
 use crate::{AppState, error::AppError};

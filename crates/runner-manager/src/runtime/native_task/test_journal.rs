@@ -1,5 +1,3 @@
-//! Native-task journal and crash-recovery tests (issue 753 P2b).
-//!
 //! Split from `tests.rs` so no file exceeds the size budget: interrupted,
 //! corrupt, foreign and concurrent journals.
 
@@ -34,7 +32,6 @@ async fn an_interrupted_preparing_journal_is_retained_and_refuses() {
         .await
         .expect_err("interrupted journal must refuse");
     assert!(error.to_string().contains("interrupted"), "{error}");
-    // The interrupted journal and its task dir are never wiped.
     assert!(journal.exists());
     assert!(task_dir.exists());
 }
@@ -46,7 +43,6 @@ async fn a_foreign_or_corrupt_journal_is_refused() {
     let request = request(&[("a.txt", "a")]);
     let task_dir = layout_of(&root, &request);
     fs::create_dir_all(&task_dir).expect("task dir");
-    // Corrupt.
     let journal = task_dir.join("journal.json");
     fs::write(&journal, b"not json").expect("write");
     fs::set_permissions(&journal, fs::Permissions::from_mode(0o600)).expect("journal mode");
@@ -70,8 +66,6 @@ async fn journal_symlinks_modes_hardlinks_and_foreign_expected_uids_are_refused(
         .expect("initial materialization");
     let first_journal = layout_of(&root, &first).join("journal.json");
 
-    // The same owner but a different expected uid exercises the metadata guard
-    // without privileged chown.
     assert!(super::journal::read(&first_journal, current_uid() + 1).is_err());
 
     let mut second = first.clone();
@@ -86,7 +80,6 @@ async fn journal_symlinks_modes_hardlinks_and_foreign_expected_uids_are_refused(
         "a journal symlink is refused before opening its target"
     );
 
-    // A hard link or mode change on a valid journal is also never replayed.
     let hardlink = root.join("journal-link");
     fs::hard_link(&first_journal, &hardlink).expect("journal hardlink");
     assert!(store.materialize(&first, &bundle).await.is_err());
@@ -136,7 +129,6 @@ async fn concurrent_materializations_publish_exactly_once() {
         tokio::spawn(async move { store.materialize(&request, &bundle).await })
     };
     let (first, second) = tokio::join!(first, second);
-    // Both observe the same published checkout as a proof; neither errors.
     assert!(first.expect("join").expect("first").prepared);
     assert!(second.expect("join").expect("second").prepared);
     let tree = layout_of(&root, &request).join("tree");
