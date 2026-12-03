@@ -73,6 +73,25 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+.cfui-shell[data-collapsed='true'] .cfui-sidebar .desk-shell-brand-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.cfui-shell[data-collapsed='true'] .cfui-sidebar .desk-shell-footer-label {
+  display: none;
+}
+
+.cfui-shell[data-collapsed='true'] .cfui-sidebar .cfui-footer a,
+.cfui-shell[data-collapsed='true'] .cfui-sidebar .cfui-footer button {
+  justify-content: center;
+  padding-inline: 0;
+}
+
 @layer base {
   * {
     @apply border-border;

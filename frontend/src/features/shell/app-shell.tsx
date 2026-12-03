@@ -1,3 +1,4 @@
+import { AppShell as SharedAppShell } from '@cloudiful/ui'
 import {
   Activity,
   AppWindow,
@@ -6,12 +7,10 @@ import {
   KeyRound,
   LayoutDashboard,
   LogOut,
-  Menu,
   Settings,
   ScrollText,
   ServerCog,
   Users,
-  X,
   type LucideIcon,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -19,7 +18,6 @@ import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { errorMessage } from '@/api/http'
-import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,7 +26,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { cn } from '@/lib/utils'
+import { useTheme } from '@/lib/theme-context'
 import { PageActionsContext } from './page-actions'
 import { useSession } from '@/features/auth/session-context'
 
@@ -40,7 +38,8 @@ interface NavItem {
 }
 
 export function AppShell() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const { mode } = useTheme()
   const { user, logout } = useSession()
   const location = useLocation()
   const navigate = useNavigate()
@@ -117,41 +116,28 @@ export function AppShell() {
     navigate('/login', { replace: true })
   }
 
-  const navList = (
-    <nav className="space-y-1">
-      {visibleItems.map((item) => {
-        const Icon = item.icon
-        const active = isActive(item.path)
-        return (
-          <Link
-            key={item.path}
-            to={item.path}
-            onClick={() => setNavOpen(false)}
-            aria-current={active ? 'page' : undefined}
-            className={cn(
-              'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-              active
-                ? 'bg-primary/10 text-primary'
-                : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-            )}
-          >
-            <Icon className="size-4.5" aria-hidden="true" />
-            {item.label}
-          </Link>
-        )
-      })}
-    </nav>
-  )
+  const items = visibleItems.map((item) => {
+    const Icon = item.icon
+    return {
+      key: item.path,
+      href: item.path,
+      label: item.label,
+      icon: <Icon className="size-4.5" aria-hidden="true" />,
+      match: item.path === '/' ? ('exact' as const) : ('prefix' as const),
+    }
+  })
 
   const footer = (
-    <div className="border-t p-3">
+    <div>
       <Link
         to="/settings"
+        aria-label={t('shell.settings')}
+        title={t('shell.settings')}
         onClick={() => setNavOpen(false)}
         className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground"
       >
         <Settings className="size-4.5" aria-hidden="true" />
-        {t('shell.settings')}
+        <span className="desk-shell-footer-label">{t('shell.settings')}</span>
       </Link>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -165,7 +151,7 @@ export function AppShell() {
                 .slice(0, 2)
                 .toUpperCase()}
             </span>
-            <span className="truncate">
+            <span className="desk-shell-footer-label truncate">
               {user?.display_name ?? user?.login_name ?? t('shell.user')}
             </span>
           </button>
@@ -203,82 +189,42 @@ export function AppShell() {
 
   return (
     <PageActionsContext.Provider value={actionTarget}>
-      <div className="min-h-screen bg-muted">
-        <div className="mx-auto flex max-w-7xl">
-          <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r bg-card lg:flex">
-            <div className="flex items-center gap-2.5 px-5 py-4">
-              <div className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                <Hammer className="size-4.5" aria-hidden="true" />
-              </div>
-              <div>
-                <div className="text-sm font-semibold">
-                  {t('shell.productName')}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {t('shell.subtitle')}
-                </div>
-              </div>
-            </div>
-            <div className="mt-2 flex-1 overflow-y-auto px-3 pb-4">
-              {navList}
-            </div>
-            {footer}
-          </aside>
-
-          <div className="flex min-w-0 flex-1 flex-col">
-            <header className="sticky top-0 z-20 flex items-center gap-3 border-b bg-card/80 px-4 py-3 backdrop-blur md:px-6">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="lg:hidden"
-                aria-label={t('shell.openNavigation')}
-                onClick={() => setNavOpen((open) => !open)}
-              >
-                {navOpen ? (
-                  <X aria-hidden="true" />
-                ) : (
-                  <Menu aria-hidden="true" />
-                )}
-              </Button>
-              <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">
-                {title}
-              </h2>
-
-              <div
-                ref={setActionTarget}
-                className="flex shrink-0 items-center gap-2"
-              />
-            </header>
-
-            <main className="flex-1 px-4 py-6 md:px-6">
-              <Outlet />
-            </main>
-          </div>
-        </div>
-
-        {navOpen ? (
-          <div className="fixed inset-0 z-40 lg:hidden">
-            <button
-              type="button"
-              className="absolute inset-0 bg-black/50"
-              aria-label={t('shell.openNavigation')}
-              onClick={() => setNavOpen(false)}
+      <SharedAppShell
+        items={items}
+        pathname={location.pathname}
+        theme={mode}
+        locale={i18n.language}
+        mobileOpen={navOpen}
+        onMobileOpenChange={setNavOpen}
+        brand={
+          <span className="flex items-center gap-2.5">
+            <Hammer className="size-5 shrink-0" aria-hidden="true" />
+            <span className="desk-shell-brand-label">
+              {t('shell.productName')}
+            </span>
+          </span>
+        }
+        brandHref="/"
+        renderLink={(_item, children, { href, ...props }) => (
+          <Link to={href} {...props}>
+            {children}
+          </Link>
+        )}
+        header={
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">
+              {title}
+            </h2>
+            <div
+              ref={setActionTarget}
+              className="flex shrink-0 items-center gap-2"
             />
-            <div className="absolute inset-y-0 left-0 flex w-64 flex-col border-r bg-card">
-              <div className="flex items-center gap-2.5 p-4">
-                <div className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                  <Hammer className="size-4.5" aria-hidden="true" />
-                </div>
-                <div className="text-sm font-semibold">
-                  {t('shell.productName')}
-                </div>
-              </div>
-              <div className="flex-1 overflow-y-auto px-3">{navList}</div>
-              {footer}
-            </div>
           </div>
-        ) : null}
-      </div>
+        }
+        footer={footer}
+      >
+        <Outlet />
+      </SharedAppShell>
     </PageActionsContext.Provider>
   )
 }
