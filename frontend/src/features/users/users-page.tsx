@@ -1,5 +1,7 @@
+import { FilterBar } from '@cloudiful/ui/filter'
+import { useTheme } from '@/lib/theme-context'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataTableColumn } from '@/components/data-table'
 import {
   ArrowDown,
   ArrowUp,
@@ -65,6 +67,8 @@ interface SortState {
 
 export function UsersPage() {
   const { t } = useTranslation()
+  const { mode } = useTheme()
+  const [advancedExpanded, setAdvancedExpanded] = useState(false)
   const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all')
@@ -179,7 +183,7 @@ export function UsersPage() {
     }
   }
 
-  const columns: ColumnDef<UserResponse, unknown>[] = [
+  const columns: DataTableColumn<UserResponse>[] = [
     {
       accessorKey: 'login_name',
       header: () => sortableHeader(t('users.table.user'), 'login_name'),
@@ -322,7 +326,87 @@ export function UsersPage() {
       />
 
       <Card>
-        <div className="flex flex-col gap-3 border-b p-4 md:flex-row md:items-center">
+        <FilterBar
+          label={t('users.filters.label')}
+          theme={mode}
+          actions={
+            <>
+              <span className="text-sm text-muted-foreground">
+                {t('users.count', { shown: rows.length, total })}
+              </span>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setSearch('')
+                  setRoleFilter('all')
+                  setStatusFilter('all')
+                  setPage(1)
+                }}
+              >
+                {t('users.filters.reset')}
+              </Button>
+            </>
+          }
+          advanced={{
+            label: t('users.filters.advanced'),
+            expanded: advancedExpanded,
+            onExpandedChange: setAdvancedExpanded,
+            appliedCount:
+              Number(roleFilter !== 'all') + Number(statusFilter !== 'all'),
+            appliedCountLabel: (count) =>
+              t('users.filters.appliedCount', { count }),
+            content: (
+              <div className="flex flex-wrap items-center gap-2">
+                <Select
+                  value={roleFilter}
+                  onValueChange={(value) => setRoleFilter(value as RoleFilter)}
+                >
+                  <SelectTrigger
+                    className="w-36"
+                    aria-label={t('users.filters.allRoles')}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">
+                      {t('users.filters.allRoles')}
+                    </SelectItem>
+                    <SelectItem value="admin">
+                      {t('users.filters.admins')}
+                    </SelectItem>
+                    <SelectItem value="user">
+                      {t('users.filters.users')}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select
+                  value={statusFilter}
+                  onValueChange={(value) =>
+                    setStatusFilter(value as StatusFilter)
+                  }
+                >
+                  <SelectTrigger
+                    className="w-36"
+                    aria-label={t('users.filters.allStatuses')}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">
+                      {t('users.filters.allStatuses')}
+                    </SelectItem>
+                    <SelectItem value="active">
+                      {t('users.filters.active')}
+                    </SelectItem>
+                    <SelectItem value="inactive">
+                      {t('users.filters.inactive')}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            ),
+          }}
+        >
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -330,54 +414,7 @@ export function UsersPage() {
             aria-label={t('users.searchPlaceholder')}
             className="md:max-w-xs"
           />
-          <div className="flex flex-wrap items-center gap-2">
-            <Select
-              value={roleFilter}
-              onValueChange={(value) => setRoleFilter(value as RoleFilter)}
-            >
-              <SelectTrigger
-                className="w-36"
-                aria-label={t('users.filters.allRoles')}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">
-                  {t('users.filters.allRoles')}
-                </SelectItem>
-                <SelectItem value="admin">
-                  {t('users.filters.admins')}
-                </SelectItem>
-                <SelectItem value="user">{t('users.filters.users')}</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select
-              value={statusFilter}
-              onValueChange={(value) => setStatusFilter(value as StatusFilter)}
-            >
-              <SelectTrigger
-                className="w-36"
-                aria-label={t('users.filters.allStatuses')}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">
-                  {t('users.filters.allStatuses')}
-                </SelectItem>
-                <SelectItem value="active">
-                  {t('users.filters.active')}
-                </SelectItem>
-                <SelectItem value="inactive">
-                  {t('users.filters.inactive')}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-            <span className="ml-auto text-sm text-muted-foreground">
-              {t('users.count', { shown: rows.length, total })}
-            </span>
-          </div>
-        </div>
+        </FilterBar>
 
         <CardContent className="p-0">
           {usersQuery.error ? (

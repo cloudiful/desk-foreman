@@ -12,6 +12,10 @@ export interface UsersMessages {
   }
   searchPlaceholder: string
   filters: {
+    label: string
+    advanced: string
+    appliedCount: string
+    reset: string
     allRoles: string
     admins: string
     users: string
@@ -122,6 +126,10 @@ const users: UsersMessages = {
   },
   searchPlaceholder: 'Search by name, login or email…',
   filters: {
+    label: 'User filters',
+    advanced: 'Advanced filters',
+    appliedCount: '{count} advanced filters applied',
+    reset: 'Reset filters',
     allRoles: 'All roles',
     admins: 'Admins',
     users: 'Users',
@@ -234,6 +242,10 @@ export const zhCN: UsersMessages = {
   },
   searchPlaceholder: '按名称、登录名或邮箱搜索…',
   filters: {
+    label: '用户筛选',
+    advanced: '高级筛选',
+    appliedCount: '已应用 {count} 项高级筛选',
+    reset: '重置筛选',
     allRoles: '所有角色',
     admins: '管理员',
     users: '用户',

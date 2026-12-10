@@ -1,23 +1,23 @@
 import {
-  flexRender,
-  getCoreRowModel,
-  useReactTable,
+  tableFeatures,
+  useTable,
   type ColumnDef,
+  type RowData,
 } from '@tanstack/react-table'
+import { DataTableView } from '@cloudiful/ui/table'
 import { useTranslation } from 'react-i18next'
 import { EmptyState } from '@/components/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { useTheme } from '@/lib/theme-context'
 
-interface DataTableProps<TData> {
-  columns: ColumnDef<TData, unknown>[]
+const dataTableFeatures = tableFeatures({})
+export type DataTableColumn<TData extends RowData> = ColumnDef<
+  typeof dataTableFeatures,
+  TData
+>
+
+interface DataTableProps<TData extends RowData> {
+  columns: DataTableColumn<TData>[]
   data: TData[]
   getRowId: (row: TData, index: number) => string
   loading?: boolean
@@ -26,7 +26,7 @@ interface DataTableProps<TData> {
   caption?: string
 }
 
-export function DataTable<TData>({
+export function DataTable<TData extends RowData>({
   columns,
   data,
   getRowId,
@@ -36,68 +36,40 @@ export function DataTable<TData>({
   caption,
 }: DataTableProps<TData>) {
   const { t } = useTranslation()
-
-  const table = useReactTable({
+  const { mode } = useTheme()
+  const table = useTable({
+    features: dataTableFeatures,
     data,
     columns,
-    getCoreRowModel: getCoreRowModel(),
     getRowId: (row, index) => getRowId(row, index),
-    manualPagination: true,
   })
 
-  const rows = table.getRowModel().rows
-
   return (
-    <Table>
-      {caption ? <caption className="sr-only">{caption}</caption> : null}
-      <TableHeader>
-        {table.getHeaderGroups().map((headerGroup) => (
-          <TableRow key={headerGroup.id}>
-            {headerGroup.headers.map((header) => (
-              <TableHead key={header.id}>
-                {header.isPlaceholder
-                  ? null
-                  : flexRender(
-                      header.column.columnDef.header,
-                      header.getContext(),
-                    )}
-              </TableHead>
-            ))}
-          </TableRow>
-        ))}
-      </TableHeader>
-      <TableBody>
-        {loading && rows.length === 0
-          ? Array.from({ length: 3 }, (_, index) => (
-              <TableRow key={`skeleton-${index}`}>
-                {columns.map((column, cellIndex) => (
-                  <TableCell key={cellIndex}>
-                    <Skeleton className="h-4 w-full" />
-                  </TableCell>
+    <DataTableView
+      table={table}
+      label={caption ?? emptyTitle ?? t('shared.empty.noData')}
+      theme={mode}
+      busy={loading}
+      headerProps={() => ({ className: 'whitespace-nowrap' })}
+      cellProps={() => ({ className: 'whitespace-nowrap' })}
+      emptyContent={
+        loading ? (
+          <div className="space-y-4">
+            {Array.from({ length: 3 }, (_, index) => (
+              <div key={index} className="flex gap-4">
+                {columns.map((_, cellIndex) => (
+                  <Skeleton key={cellIndex} className="h-4 w-full" />
                 ))}
-              </TableRow>
-            ))
-          : null}
-        {rows.map((row) => (
-          <TableRow key={row.id}>
-            {row.getVisibleCells().map((cell) => (
-              <TableCell key={cell.id}>
-                {flexRender(cell.column.columnDef.cell, cell.getContext())}
-              </TableCell>
+              </div>
             ))}
-          </TableRow>
-        ))}
-        {!loading && rows.length === 0 ? (
-          <TableRow>
-            <TableCell colSpan={columns.length}>
-              <EmptyState
-                title={emptyTitle ?? t('shared.empty.noData')}
-                description={emptyDescription}
-              />
-            </TableCell>
-          </TableRow>
-        ) : null}
-      </TableBody>
-    </Table>
+          </div>
+        ) : (
+          <EmptyState
+            title={emptyTitle ?? t('shared.empty.noData')}
+            description={emptyDescription}
+          />
+        )
+      }
+    />
   )
 }

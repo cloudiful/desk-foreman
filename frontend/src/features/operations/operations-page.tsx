@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataTableColumn } from '@/components/data-table'
 import {
   Eye,
   Radar,
@@ -121,7 +121,7 @@ export function OperationsPage() {
   const sessionTotal = sessionsQuery.data?.total ?? 0
   const summary = summaryQuery.data
 
-  const runnerColumns = useMemo<ColumnDef<WorkspaceRunnerResponse, unknown>[]>(
+  const runnerColumns = useMemo<DataTableColumn<WorkspaceRunnerResponse>[]>(
     () => [
       {
         accessorKey: 'container_name',
@@ -185,7 +185,7 @@ export function OperationsPage() {
     [t],
   )
 
-  const sessionColumns = useMemo<ColumnDef<RunnerSessionResponse, unknown>[]>(
+  const sessionColumns = useMemo<DataTableColumn<RunnerSessionResponse>[]>(
     () => [
       {
         accessorKey: 'session_id',

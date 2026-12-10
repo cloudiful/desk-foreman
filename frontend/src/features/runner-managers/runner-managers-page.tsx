@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataTableColumn } from '@/components/data-table'
 import {
   CircleAlert,
   CircleCheck,
@@ -84,7 +84,7 @@ export function RunnerManagersPage() {
     if (managersQuery.isSuccess && page > totalPages) setPage(totalPages)
   }, [managersQuery.isSuccess, page, totalPages])
 
-  const columns: ColumnDef<RunnerManagerResponse, unknown>[] = [
+  const columns: DataTableColumn<RunnerManagerResponse>[] = [
     {
       accessorKey: 'name',
       header: t('runnerManagers.table.manager'),

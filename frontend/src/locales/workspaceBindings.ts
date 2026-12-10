@@ -9,6 +9,10 @@ export interface WorkspaceBindingsMessages {
     applicationId: string
     externalUserId: string
     workspaceKey: string
+    label: string
+    advanced: string
+    appliedCount: string
+    reset: string
     allStates: string
     active: string
     archived: string
@@ -109,6 +113,10 @@ const workspaceBindings: WorkspaceBindingsMessages = {
     applicationId: 'Application ID',
     externalUserId: 'External user ID',
     workspaceKey: 'Workspace key',
+    label: 'Workspace binding filters',
+    advanced: 'Advanced filters',
+    appliedCount: '{count} advanced filters applied',
+    reset: 'Reset filters',
     allStates: 'All states',
     active: 'Active',
     archived: 'Archived',
@@ -238,6 +246,10 @@ export const zhCN: WorkspaceBindingsMessages = {
     applicationId: '应用 ID',
     externalUserId: '外部用户 ID',
     workspaceKey: '工作区密钥',
+    label: '工作区绑定筛选',
+    advanced: '高级筛选',
+    appliedCount: '已应用 {count} 项高级筛选',
+    reset: '重置筛选',
     allStates: '所有状态',
     active: '活跃',
     archived: '已归档',

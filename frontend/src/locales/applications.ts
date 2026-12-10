@@ -8,6 +8,7 @@ export interface ApplicationsMessages {
   }
   searchPlaceholder: string
   filters: {
+    label: string
     allStatuses: string
     active: string
     inactive: string
@@ -105,6 +106,7 @@ const applications: ApplicationsMessages = {
   },
   searchPlaceholder: 'Search applications…',
   filters: {
+    label: 'Application filters',
     allStatuses: 'All statuses',
     active: 'Active',
     inactive: 'Inactive',
@@ -204,6 +206,7 @@ export const zhCN: ApplicationsMessages = {
   },
   searchPlaceholder: '搜索应用…',
   filters: {
+    label: '应用筛选',
     allStatuses: '所有状态',
     active: '活跃',
     inactive: '未启用',
