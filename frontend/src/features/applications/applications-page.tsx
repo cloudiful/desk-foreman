@@ -1,5 +1,7 @@
+import { FilterBar } from '@cloudiful/ui/filter'
+import { useTheme } from '@/lib/theme-context'
 import { useQuery } from '@tanstack/react-query'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataTableColumn } from '@/components/data-table'
 import { AppWindow, KeyRound, Pencil, Plus, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -36,6 +38,7 @@ const FILTER_DEBOUNCE_MS = 250
 
 export function ApplicationsPage() {
   const { t } = useTranslation()
+  const { mode } = useTheme()
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [page, setPage] = useState(1)
@@ -73,7 +76,7 @@ export function ApplicationsPage() {
     if (applicationsQuery.isSuccess && page > totalPages) setPage(totalPages)
   }, [applicationsQuery.isSuccess, page, totalPages])
 
-  const columns: ColumnDef<ApplicationResponse, unknown>[] = [
+  const columns: DataTableColumn<ApplicationResponse>[] = [
     {
       accessorKey: 'name',
       header: t('applications.table.application'),
@@ -193,7 +196,15 @@ export function ApplicationsPage() {
       />
 
       <Card>
-        <div className="flex flex-col gap-3 border-b p-4 md:flex-row md:items-center">
+        <FilterBar
+          label={t('applications.filters.label')}
+          theme={mode}
+          actions={
+            <span className="text-sm text-muted-foreground">
+              {t('applications.count', { total })}
+            </span>
+          }
+        >
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -223,10 +234,7 @@ export function ApplicationsPage() {
               </SelectItem>
             </SelectContent>
           </Select>
-          <span className="ml-auto text-sm text-muted-foreground">
-            {t('applications.count', { total })}
-          </span>
-        </div>
+        </FilterBar>
 
         <CardContent className="p-0">
           {applicationsQuery.error ? (

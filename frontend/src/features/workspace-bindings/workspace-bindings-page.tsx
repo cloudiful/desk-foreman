@@ -1,5 +1,7 @@
+import { FilterBar } from '@cloudiful/ui/filter'
+import { useTheme } from '@/lib/theme-context'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataTableColumn } from '@/components/data-table'
 import { Archive, ArchiveRestore, GitBranch, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -53,6 +55,8 @@ function parseApplicationId(value: string): number | undefined {
 
 export function WorkspaceBindingsPage() {
   const { t } = useTranslation()
+  const { mode } = useTheme()
+  const [advancedExpanded, setAdvancedExpanded] = useState(false)
   const queryClient = useQueryClient()
   const [applicationId, setApplicationId] = useState('')
   const [externalUserId, setExternalUserId] = useState('')
@@ -66,10 +70,6 @@ export function WorkspaceBindingsPage() {
     action: BindingAction
   } | null>(null)
 
-  const debouncedApplicationId = useDebouncedValue(
-    applicationId,
-    FILTER_DEBOUNCE_MS,
-  )
   const debouncedExternalUserId = useDebouncedValue(
     externalUserId,
     FILTER_DEBOUNCE_MS,
@@ -82,7 +82,7 @@ export function WorkspaceBindingsPage() {
   useEffect(() => {
     setPage(1)
   }, [
-    debouncedApplicationId,
+    applicationId,
     debouncedExternalUserId,
     debouncedWorkspaceKey,
     lifecycleFilter,
@@ -91,7 +91,7 @@ export function WorkspaceBindingsPage() {
   const query: NonNullable<ListWorkspaceBindingsData['query']> = {
     limit: BINDING_PAGE_SIZE,
     offset: pageOffset(page, BINDING_PAGE_SIZE),
-    application_id: parseApplicationId(debouncedApplicationId),
+    application_id: parseApplicationId(applicationId),
     external_user_id: debouncedExternalUserId.trim() || undefined,
     workspace_key: debouncedWorkspaceKey.trim() || undefined,
     lifecycle_state: lifecycleFilter === 'all' ? undefined : lifecycleFilter,
@@ -162,7 +162,7 @@ export function WorkspaceBindingsPage() {
     }
   }
 
-  const columns: ColumnDef<WorkspaceBindingResponse, unknown>[] = [
+  const columns: DataTableColumn<WorkspaceBindingResponse>[] = [
     {
       accessorKey: 'workspace_binding_id',
       header: t('workspaceBindings.table.binding'),
@@ -282,7 +282,52 @@ export function WorkspaceBindingsPage() {
       />
 
       <Card>
-        <div className="flex flex-col flex-wrap gap-3 border-b p-4 md:flex-row md:items-center">
+        <FilterBar
+          label={t('workspaceBindings.filters.label')}
+          theme={mode}
+          actions={
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setApplicationId('')
+                setExternalUserId('')
+                setWorkspaceKey('')
+                setLifecycleFilter('all')
+                setPage(1)
+              }}
+            >
+              {t('workspaceBindings.filters.reset')}
+            </Button>
+          }
+          advanced={{
+            label: t('workspaceBindings.filters.advanced'),
+            expanded: advancedExpanded,
+            onExpandedChange: setAdvancedExpanded,
+            appliedCount:
+              Number(Boolean(debouncedExternalUserId.trim())) +
+              Number(Boolean(debouncedWorkspaceKey.trim())),
+            appliedCountLabel: (count) =>
+              t('workspaceBindings.filters.appliedCount', { count }),
+            content: (
+              <div className="flex flex-wrap gap-3">
+                <Input
+                  value={externalUserId}
+                  onChange={(event) => setExternalUserId(event.target.value)}
+                  placeholder={t('workspaceBindings.filters.externalUserId')}
+                  aria-label={t('workspaceBindings.filters.externalUserId')}
+                  className="md:max-w-xs"
+                />
+                <Input
+                  value={workspaceKey}
+                  onChange={(event) => setWorkspaceKey(event.target.value)}
+                  placeholder={t('workspaceBindings.filters.workspaceKey')}
+                  aria-label={t('workspaceBindings.filters.workspaceKey')}
+                  className="md:max-w-xs"
+                />
+              </div>
+            ),
+          }}
+        >
           <Input
             value={applicationId}
             onChange={(event) => setApplicationId(event.target.value)}
@@ -290,20 +335,6 @@ export function WorkspaceBindingsPage() {
             aria-label={t('workspaceBindings.filters.applicationId')}
             type="number"
             className="w-32"
-          />
-          <Input
-            value={externalUserId}
-            onChange={(event) => setExternalUserId(event.target.value)}
-            placeholder={t('workspaceBindings.filters.externalUserId')}
-            aria-label={t('workspaceBindings.filters.externalUserId')}
-            className="md:max-w-xs"
-          />
-          <Input
-            value={workspaceKey}
-            onChange={(event) => setWorkspaceKey(event.target.value)}
-            placeholder={t('workspaceBindings.filters.workspaceKey')}
-            aria-label={t('workspaceBindings.filters.workspaceKey')}
-            className="md:max-w-xs"
           />
           <Select
             value={lifecycleFilter}
@@ -339,7 +370,7 @@ export function WorkspaceBindingsPage() {
           >
             {t('workspaceBindings.actions.apply')}
           </Button>
-        </div>
+        </FilterBar>
 
         <CardContent className="p-0">
           {bindingsQuery.error ? (

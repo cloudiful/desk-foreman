@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataTableColumn } from '@/components/data-table'
 import { Eye, RefreshCw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -70,7 +70,7 @@ export function AuditPage() {
     if (auditQuery.isSuccess && page > totalPages) setPage(totalPages)
   }, [auditQuery.isSuccess, page, totalPages])
 
-  const columns = useMemo<ColumnDef<AuditLogResponse, unknown>[]>(
+  const columns = useMemo<DataTableColumn<AuditLogResponse>[]>(
     () => [
       {
         accessorKey: 'created_at',

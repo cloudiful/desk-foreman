@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataTableColumn } from '@/components/data-table'
 import { Pencil, Plus, ToggleLeft, ToggleRight, Trash2 } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -152,7 +152,7 @@ export function WorkspaceGitUpstreamsDialog({
     }
   }
 
-  const columns: ColumnDef<WorkspaceGitUpstreamResponse, unknown>[] = [
+  const columns: DataTableColumn<WorkspaceGitUpstreamResponse>[] = [
     {
       accessorKey: 'remote_alias',
       header: t('workspaceBindings.upstreams.table.alias'),
@@ -263,7 +263,7 @@ export function WorkspaceGitUpstreamsDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
             {readOnly ? (
               <Alert>
                 <AlertTitle>
