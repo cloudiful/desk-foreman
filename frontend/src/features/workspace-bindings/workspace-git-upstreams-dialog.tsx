@@ -1,7 +1,29 @@
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuPortal,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuTrigger,
+  MenuTriggerButton,
+  RowContextMenuTrigger,
+} from '@cloudiful/ui/menu'
+import { useTheme } from '@/lib/theme-context'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { DataTableColumn } from '@/components/data-table'
 import { Pencil, Plus, ToggleLeft, ToggleRight, Trash2 } from 'lucide-react'
-import { useCallback, useRef, useState } from 'react'
+import {
+  createContext,
+  useContext,
+  useCallback,
+  useRef,
+  useState,
+  type ReactNode,
+  type ComponentProps,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import {
@@ -33,13 +55,30 @@ import { UpstreamForm } from './upstream-form'
 interface WorkspaceGitUpstreamsDialogProps {
   binding: WorkspaceBindingResponse
   onOpenChange: (open: boolean) => void
+  onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus']
+}
+
+const UpstreamActions = createContext<
+  (row: WorkspaceGitUpstreamResponse) => ReactNode
+>(() => null)
+
+function UpstreamActionsCell({
+  row,
+}: {
+  row: { original: WorkspaceGitUpstreamResponse }
+}) {
+  return useContext(UpstreamActions)(row.original)
 }
 
 export function WorkspaceGitUpstreamsDialog({
   binding,
   onOpenChange,
+  onCloseAutoFocus,
 }: WorkspaceGitUpstreamsDialogProps) {
   const { t } = useTranslation()
+  const { mode } = useTheme()
+  const menuTriggers = useRef(new Map<number, HTMLButtonElement>())
+  const deleteReturnTarget = useRef<HTMLButtonElement | null>(null)
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState<WorkspaceGitUpstreamResponse | null>(
     null,
@@ -152,6 +191,77 @@ export function WorkspaceGitUpstreamsDialog({
     }
   }
 
+  function commands(row: WorkspaceGitUpstreamResponse, context = false) {
+    const Item = context ? ContextMenuItem : DropdownMenuItem
+    return (
+      <>
+        <Item
+          disabled={readOnly || formSubmitting}
+          onSelect={() => startEdit(row)}
+        >
+          <Pencil aria-hidden="true" />
+          {t('workspaceBindings.upstreams.actions.edit')}
+        </Item>
+        <Item
+          disabled={
+            readOnly || formSubmitting || togglingId === row.upstream_id
+          }
+          onSelect={() => void toggle(row)}
+        >
+          {row.enabled ? (
+            <ToggleRight aria-hidden="true" />
+          ) : (
+            <ToggleLeft aria-hidden="true" />
+          )}
+          {row.enabled
+            ? t('workspaceBindings.upstreams.actions.disable')
+            : t('workspaceBindings.upstreams.actions.enable')}
+        </Item>
+        <Item
+          data-variant="destructive"
+          disabled={readOnly || formSubmitting}
+          onSelect={() => {
+            deleteReturnTarget.current =
+              menuTriggers.current.get(row.upstream_id) ?? null
+            setDeleteTarget(row)
+          }}
+        >
+          <Trash2 aria-hidden="true" />
+          {t('workspaceBindings.upstreams.actions.delete')}
+        </Item>
+      </>
+    )
+  }
+
+  function dropdown(row: WorkspaceGitUpstreamResponse) {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <MenuTriggerButton
+            ref={(element) => {
+              if (element) menuTriggers.current.set(row.upstream_id, element)
+              else menuTriggers.current.delete(row.upstream_id)
+            }}
+            data-theme={mode}
+            aria-label={`${t('shared.actions.more')}: ${row.remote_alias} #${row.upstream_id}`}
+            onClick={(event) => event.stopPropagation()}
+            onContextMenu={(event) => event.stopPropagation()}
+          />
+        </DropdownMenuTrigger>
+        <DropdownMenuPortal>
+          <DropdownMenuContent
+            data-theme={mode}
+            align="end"
+            onClick={(event) => event.stopPropagation()}
+            onContextMenu={(event) => event.stopPropagation()}
+          >
+            {commands(row)}
+          </DropdownMenuContent>
+        </DropdownMenuPortal>
+      </DropdownMenu>
+    )
+  }
+
   const columns: DataTableColumn<WorkspaceGitUpstreamResponse>[] = [
     {
       accessorKey: 'remote_alias',
@@ -194,50 +304,7 @@ export function WorkspaceGitUpstreamsDialog({
     {
       id: 'actions',
       header: '',
-      cell: ({ row }) => (
-        <div className="flex justify-end gap-1">
-          <Button
-            size="icon"
-            variant="ghost"
-            disabled={readOnly || formSubmitting}
-            aria-label={t('workspaceBindings.upstreams.actions.edit')}
-            onClick={() => startEdit(row.original)}
-          >
-            <Pencil aria-hidden="true" />
-          </Button>
-          <Button
-            size="icon"
-            variant="ghost"
-            disabled={
-              readOnly ||
-              formSubmitting ||
-              togglingId === row.original.upstream_id
-            }
-            aria-label={
-              row.original.enabled
-                ? t('workspaceBindings.upstreams.actions.disable')
-                : t('workspaceBindings.upstreams.actions.enable')
-            }
-            onClick={() => void toggle(row.original)}
-          >
-            {row.original.enabled ? (
-              <ToggleRight aria-hidden="true" />
-            ) : (
-              <ToggleLeft aria-hidden="true" />
-            )}
-          </Button>
-          <Button
-            size="icon"
-            variant="ghost"
-            className="text-destructive hover:text-destructive"
-            disabled={readOnly || formSubmitting}
-            aria-label={t('workspaceBindings.upstreams.actions.delete')}
-            onClick={() => setDeleteTarget(row.original)}
-          >
-            <Trash2 aria-hidden="true" />
-          </Button>
-        </div>
-      ),
+      cell: UpstreamActionsCell,
     },
   ]
 
@@ -251,7 +318,10 @@ export function WorkspaceGitUpstreamsDialog({
           if (!next) closeDialog()
         }}
       >
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
+        <DialogContent
+          onCloseAutoFocus={onCloseAutoFocus}
+          className="max-h-[90vh] overflow-y-auto sm:max-w-4xl"
+        >
           <DialogHeader>
             <DialogTitle>
               {t('workspaceBindings.upstreams.title', {
@@ -297,17 +367,33 @@ export function WorkspaceGitUpstreamsDialog({
               </Button>
             </div>
 
-            <DataTable
-              columns={columns}
-              data={rows}
-              getRowId={(row) => String(row.upstream_id)}
-              loading={upstreamsQuery.isPending}
-              emptyTitle={t('workspaceBindings.upstreams.empty.title')}
-              emptyDescription={t(
-                'workspaceBindings.upstreams.empty.description',
-              )}
-              caption={t('workspaceBindings.upstreams.table.alias')}
-            />
+            <UpstreamActions value={dropdown}>
+              <DataTable
+                wrapRow={(row, element) => (
+                  <ContextMenu>
+                    <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
+                    <ContextMenuPortal>
+                      <ContextMenuContent
+                        data-theme={mode}
+                        onClick={(event) => event.stopPropagation()}
+                        onContextMenu={(event) => event.stopPropagation()}
+                      >
+                        {commands(row, true)}
+                      </ContextMenuContent>
+                    </ContextMenuPortal>
+                  </ContextMenu>
+                )}
+                columns={columns}
+                data={rows}
+                getRowId={(row) => String(row.upstream_id)}
+                loading={upstreamsQuery.isPending}
+                emptyTitle={t('workspaceBindings.upstreams.empty.title')}
+                emptyDescription={t(
+                  'workspaceBindings.upstreams.empty.description',
+                )}
+                caption={t('workspaceBindings.upstreams.table.alias')}
+              />
+            </UpstreamActions>
 
             {!readOnly ? (
               <UpstreamForm
@@ -338,6 +424,14 @@ export function WorkspaceGitUpstreamsDialog({
       </Dialog>
 
       <ConfirmDialog
+        onCloseAutoFocus={(event) => {
+          const target = deleteReturnTarget.current
+          deleteReturnTarget.current = null
+          if (target?.isConnected) {
+            event.preventDefault()
+            target.focus()
+          }
+        }}
         open={deleteTarget !== null}
         title={t('workspaceBindings.upstreams.confirmDelete.title')}
         description={

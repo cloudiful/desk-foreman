@@ -56,6 +56,7 @@ const enUS = {
   operations,
   workspaceBindings,
   shared: {
+    actions: { more: 'More actions' },
     requestFailed: 'Request failed',
     duration: {
       seconds: '{value}s',

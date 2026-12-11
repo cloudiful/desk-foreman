@@ -1,7 +1,7 @@
 import { useForm } from '@tanstack/react-form'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CircleAlert } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import {
@@ -51,11 +51,13 @@ function toNumberOrNull(value: string): number | null {
 interface ApplicationFormDialogProps {
   application: ApplicationResponse | null
   onOpenChange: (open: boolean) => void
+  onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus']
 }
 
 export function ApplicationFormDialog({
   application,
   onOpenChange,
+  onCloseAutoFocus,
 }: ApplicationFormDialogProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -158,7 +160,10 @@ export function ApplicationFormDialog({
         if (!form.state.isSubmitting) onOpenChange(next)
       }}
     >
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
+        className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
+      >
         <DialogHeader>
           <DialogTitle>
             {isEdit

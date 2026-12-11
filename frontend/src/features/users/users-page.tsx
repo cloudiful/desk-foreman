@@ -1,4 +1,17 @@
 import { FilterBar } from '@cloudiful/ui/filter'
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuPortal,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuTrigger,
+  MenuTriggerButton,
+  RowContextMenuTrigger,
+} from '@cloudiful/ui/menu'
 import { useTheme } from '@/lib/theme-context'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { DataTableColumn } from '@/components/data-table'
@@ -7,12 +20,18 @@ import {
   ArrowUp,
   ArrowUpDown,
   KeyRound,
-  MoreHorizontal,
   Pencil,
   Plus,
   RefreshCw,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import {
@@ -33,12 +52,6 @@ import { TablePagination } from '@/components/table-pagination'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -65,9 +78,26 @@ interface SortState {
   desc: boolean
 }
 
+const UserActions = createContext<(row: UserResponse) => ReactNode>(() => null)
+
+function UserActionsCell({ row }: { row: { original: UserResponse } }) {
+  return useContext(UserActions)(row.original)
+}
+
 export function UsersPage() {
   const { t } = useTranslation()
   const { mode } = useTheme()
+  const menuTriggers = useRef(new Map<number, HTMLButtonElement>())
+  const dialogReturnTarget = useRef<HTMLButtonElement | null>(null)
+
+  function restoreMenuFocus(event: Event) {
+    const target = dialogReturnTarget.current
+    dialogReturnTarget.current = null
+    if (target?.isConnected) {
+      event.preventDefault()
+      target.focus()
+    }
+  }
   const [advancedExpanded, setAdvancedExpanded] = useState(false)
   const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
@@ -183,6 +213,93 @@ export function UsersPage() {
     }
   }
 
+  function commands(row: UserResponse, context = false) {
+    const Item = context ? ContextMenuItem : DropdownMenuItem
+    return (
+      <>
+        <Item
+          onSelect={() => {
+            dialogReturnTarget.current =
+              menuTriggers.current.get(row.user_id) ?? null
+            setFormTarget(row)
+          }}
+        >
+          <Pencil aria-hidden="true" />
+          {t('users.actions.edit')}
+        </Item>
+        <Item
+          onSelect={() => {
+            dialogReturnTarget.current =
+              menuTriggers.current.get(row.user_id) ?? null
+            setTokensTarget(row)
+          }}
+        >
+          <KeyRound aria-hidden="true" />
+          {t('users.actions.tokens')}
+        </Item>
+        <Item
+          onSelect={() => {
+            dialogReturnTarget.current =
+              menuTriggers.current.get(row.user_id) ?? null
+            setResetTarget(row)
+          }}
+        >
+          <RefreshCw aria-hidden="true" />
+          {t('users.actions.resetPassword')}
+        </Item>
+        {row.is_active ? (
+          <Item
+            data-variant="destructive"
+            disabled={deactivateUser.isPending}
+            onSelect={() => {
+              dialogReturnTarget.current =
+                menuTriggers.current.get(row.user_id) ?? null
+              setDeactivateTarget(row)
+            }}
+          >
+            {t('users.actions.deactivate')}
+          </Item>
+        ) : (
+          <Item
+            disabled={activateUser.isPending}
+            onSelect={() => void activate(row)}
+          >
+            {t('users.actions.activate')}
+          </Item>
+        )}
+      </>
+    )
+  }
+
+  function dropdown(row: UserResponse) {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <MenuTriggerButton
+            ref={(element) => {
+              if (element) menuTriggers.current.set(row.user_id, element)
+              else menuTriggers.current.delete(row.user_id)
+            }}
+            data-theme={mode}
+            aria-label={`${t('users.actions.more')}: ${row.login_name} #${row.user_id}`}
+            onClick={(event) => event.stopPropagation()}
+            onContextMenu={(event) => event.stopPropagation()}
+          />
+        </DropdownMenuTrigger>
+        <DropdownMenuPortal>
+          <DropdownMenuContent
+            data-theme={mode}
+            align="end"
+            onClick={(event) => event.stopPropagation()}
+            onContextMenu={(event) => event.stopPropagation()}
+          >
+            {commands(row)}
+          </DropdownMenuContent>
+        </DropdownMenuPortal>
+      </DropdownMenu>
+    )
+  }
+
   const columns: DataTableColumn<UserResponse>[] = [
     {
       accessorKey: 'login_name',
@@ -246,55 +363,7 @@ export function UsersPage() {
     {
       id: 'actions',
       header: '',
-      cell: ({ row }) => (
-        <div className="flex justify-end gap-1">
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label={t('users.actions.edit')}
-            onClick={() => setFormTarget(row.original)}
-          >
-            <Pencil aria-hidden="true" />
-          </Button>
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label={t('users.actions.tokens')}
-            onClick={() => setTokensTarget(row.original)}
-          >
-            <KeyRound aria-hidden="true" />
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                size="icon"
-                variant="ghost"
-                aria-label={t('users.actions.more')}
-              >
-                <MoreHorizontal aria-hidden="true" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => setResetTarget(row.original)}>
-                <RefreshCw aria-hidden="true" />
-                {t('users.actions.resetPassword')}
-              </DropdownMenuItem>
-              {row.original.is_active ? (
-                <DropdownMenuItem
-                  className="text-destructive focus:text-destructive"
-                  onSelect={() => setDeactivateTarget(row.original)}
-                >
-                  {t('users.actions.deactivate')}
-                </DropdownMenuItem>
-              ) : (
-                <DropdownMenuItem onSelect={() => void activate(row.original)}>
-                  {t('users.actions.activate')}
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      ),
+      cell: UserActionsCell,
     },
   ]
 
@@ -314,7 +383,10 @@ export function UsersPage() {
             </Button>
             <Button
               aria-label={t('users.actions.create')}
-              onClick={() => setFormTarget(null)}
+              onClick={() => {
+                dialogReturnTarget.current = null
+                setFormTarget(null)
+              }}
             >
               <Plus aria-hidden="true" />
               <span className="hidden sm:inline">
@@ -425,21 +497,39 @@ export function UsersPage() {
               />
             </div>
           ) : (
-            <DataTable
-              columns={columns}
-              data={rows}
-              getRowId={(row) => String(row.user_id)}
-              loading={usersQuery.isPending}
-              emptyTitle={
-                search ? t('users.empty.matchingTitle') : t('users.empty.title')
-              }
-              emptyDescription={
-                search
-                  ? t('users.empty.searchDescription')
-                  : t('users.empty.description')
-              }
-              caption={t('users.table.user')}
-            />
+            <UserActions value={dropdown}>
+              <DataTable
+                wrapRow={(row, element) => (
+                  <ContextMenu>
+                    <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
+                    <ContextMenuPortal>
+                      <ContextMenuContent
+                        data-theme={mode}
+                        onClick={(event) => event.stopPropagation()}
+                        onContextMenu={(event) => event.stopPropagation()}
+                      >
+                        {commands(row, true)}
+                      </ContextMenuContent>
+                    </ContextMenuPortal>
+                  </ContextMenu>
+                )}
+                columns={columns}
+                data={rows}
+                getRowId={(row) => String(row.user_id)}
+                loading={usersQuery.isPending}
+                emptyTitle={
+                  search
+                    ? t('users.empty.matchingTitle')
+                    : t('users.empty.title')
+                }
+                emptyDescription={
+                  search
+                    ? t('users.empty.searchDescription')
+                    : t('users.empty.description')
+                }
+                caption={t('users.table.user')}
+              />
+            </UserActions>
           )}
         </CardContent>
 
@@ -452,6 +542,7 @@ export function UsersPage() {
 
       {formTarget !== undefined ? (
         <UserFormDialog
+          onCloseAutoFocus={restoreMenuFocus}
           key={formTarget?.user_id ?? 'new'}
           user={formTarget}
           onOpenChange={(open) => {
@@ -462,6 +553,7 @@ export function UsersPage() {
 
       {resetTarget ? (
         <ResetPasswordDialog
+          onCloseAutoFocus={restoreMenuFocus}
           key={resetTarget.user_id}
           user={resetTarget}
           onOpenChange={(open) => {
@@ -472,6 +564,7 @@ export function UsersPage() {
 
       {tokensTarget ? (
         <UserTokensDialog
+          onCloseAutoFocus={restoreMenuFocus}
           key={tokensTarget.user_id}
           user={tokensTarget}
           onOpenChange={(open) => {
@@ -481,6 +574,7 @@ export function UsersPage() {
       ) : null}
 
       <ConfirmDialog
+        onCloseAutoFocus={restoreMenuFocus}
         open={deactivateTarget !== null}
         title={t('users.confirmations.deactivateTitle')}
         description={

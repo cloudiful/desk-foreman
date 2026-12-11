@@ -1,3 +1,17 @@
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuPortal,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuTrigger,
+  MenuTriggerButton,
+  RowContextMenuTrigger,
+} from '@cloudiful/ui/menu'
+import { useTheme } from '@/lib/theme-context'
 import { useQuery } from '@tanstack/react-query'
 import type { DataTableColumn } from '@/components/data-table'
 import {
@@ -9,7 +23,14 @@ import {
   RefreshCw,
   ServerCog,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   listRunnerManagersOptions,
@@ -41,8 +62,32 @@ import { RunnerManagerFormDialog } from './runner-manager-form-dialog'
 
 const FILTER_DEBOUNCE_MS = 250
 
+const ManagerActions = createContext<(row: RunnerManagerResponse) => ReactNode>(
+  () => null,
+)
+
+function ManagerActionsCell({
+  row,
+}: {
+  row: { original: RunnerManagerResponse }
+}) {
+  return useContext(ManagerActions)(row.original)
+}
+
 export function RunnerManagersPage() {
   const { t } = useTranslation()
+  const { mode } = useTheme()
+  const menuTriggers = useRef(new Map<number, HTMLButtonElement>())
+  const dialogReturnTarget = useRef<HTMLButtonElement | null>(null)
+
+  function restoreMenuFocus(event: Event) {
+    const target = dialogReturnTarget.current
+    dialogReturnTarget.current = null
+    if (target?.isConnected) {
+      event.preventDefault()
+      target.focus()
+    }
+  }
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [formTarget, setFormTarget] = useState<
@@ -83,6 +128,52 @@ export function RunnerManagersPage() {
   useEffect(() => {
     if (managersQuery.isSuccess && page > totalPages) setPage(totalPages)
   }, [managersQuery.isSuccess, page, totalPages])
+
+  function commands(row: RunnerManagerResponse, context = false) {
+    const Item = context ? ContextMenuItem : DropdownMenuItem
+    return (
+      <Item
+        onSelect={() => {
+          dialogReturnTarget.current =
+            menuTriggers.current.get(row.runner_manager_id) ?? null
+          setFormTarget(row)
+        }}
+      >
+        <Pencil aria-hidden="true" />
+        {t('runnerManagers.actions.edit')}
+      </Item>
+    )
+  }
+
+  function dropdown(row: RunnerManagerResponse) {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <MenuTriggerButton
+            ref={(element) => {
+              if (element)
+                menuTriggers.current.set(row.runner_manager_id, element)
+              else menuTriggers.current.delete(row.runner_manager_id)
+            }}
+            data-theme={mode}
+            aria-label={`${t('shared.actions.more')}: ${row.name} #${row.runner_manager_id}`}
+            onClick={(event) => event.stopPropagation()}
+            onContextMenu={(event) => event.stopPropagation()}
+          />
+        </DropdownMenuTrigger>
+        <DropdownMenuPortal>
+          <DropdownMenuContent
+            data-theme={mode}
+            align="end"
+            onClick={(event) => event.stopPropagation()}
+            onContextMenu={(event) => event.stopPropagation()}
+          >
+            {commands(row)}
+          </DropdownMenuContent>
+        </DropdownMenuPortal>
+      </DropdownMenu>
+    )
+  }
 
   const columns: DataTableColumn<RunnerManagerResponse>[] = [
     {
@@ -146,18 +237,7 @@ export function RunnerManagersPage() {
     {
       id: 'actions',
       header: '',
-      cell: ({ row }) => (
-        <div className="flex justify-end">
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label={t('runnerManagers.actions.edit')}
-            onClick={() => setFormTarget(row.original)}
-          >
-            <Pencil aria-hidden="true" />
-          </Button>
-        </div>
-      ),
+      cell: ManagerActionsCell,
     },
   ]
 
@@ -177,7 +257,10 @@ export function RunnerManagersPage() {
             </Button>
             <Button
               aria-label={t('runnerManagers.actions.add')}
-              onClick={() => setFormTarget(null)}
+              onClick={() => {
+                dialogReturnTarget.current = null
+                setFormTarget(null)
+              }}
             >
               <Plus aria-hidden="true" />
               <span className="hidden sm:inline">
@@ -232,23 +315,39 @@ export function RunnerManagersPage() {
               />
             </div>
           ) : (
-            <DataTable
-              columns={columns}
-              data={rows}
-              getRowId={(row) => String(row.runner_manager_id)}
-              loading={managersQuery.isPending}
-              emptyTitle={
-                search
-                  ? t('runnerManagers.empty.matchingTitle')
-                  : t('runnerManagers.empty.title')
-              }
-              emptyDescription={
-                search
-                  ? t('runnerManagers.empty.searchDescription')
-                  : t('runnerManagers.empty.description')
-              }
-              caption={t('runnerManagers.table.manager')}
-            />
+            <ManagerActions value={dropdown}>
+              <DataTable
+                wrapRow={(row, element) => (
+                  <ContextMenu>
+                    <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
+                    <ContextMenuPortal>
+                      <ContextMenuContent
+                        data-theme={mode}
+                        onClick={(event) => event.stopPropagation()}
+                        onContextMenu={(event) => event.stopPropagation()}
+                      >
+                        {commands(row, true)}
+                      </ContextMenuContent>
+                    </ContextMenuPortal>
+                  </ContextMenu>
+                )}
+                columns={columns}
+                data={rows}
+                getRowId={(row) => String(row.runner_manager_id)}
+                loading={managersQuery.isPending}
+                emptyTitle={
+                  search
+                    ? t('runnerManagers.empty.matchingTitle')
+                    : t('runnerManagers.empty.title')
+                }
+                emptyDescription={
+                  search
+                    ? t('runnerManagers.empty.searchDescription')
+                    : t('runnerManagers.empty.description')
+                }
+                caption={t('runnerManagers.table.manager')}
+              />
+            </ManagerActions>
           )}
         </CardContent>
 
@@ -261,6 +360,7 @@ export function RunnerManagersPage() {
 
       {formTarget !== undefined ? (
         <RunnerManagerFormDialog
+          onCloseAutoFocus={restoreMenuFocus}
           key={formTarget?.runner_manager_id ?? 'new'}
           manager={formTarget}
           onCreatedToken={setCreatedToken}

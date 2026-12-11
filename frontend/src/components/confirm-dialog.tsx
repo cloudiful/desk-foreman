@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,6 +19,9 @@ interface ConfirmDialogProps {
   cancelLabel: string
   pending?: boolean
   destructive?: boolean
+  onCloseAutoFocus?: ComponentProps<
+    typeof AlertDialogContent
+  >['onCloseAutoFocus']
   onConfirm: () => void
   onOpenChange: (open: boolean) => void
 }
@@ -30,6 +34,7 @@ export function ConfirmDialog({
   cancelLabel,
   pending = false,
   destructive = false,
+  onCloseAutoFocus,
   onConfirm,
   onOpenChange,
 }: ConfirmDialogProps) {
@@ -38,7 +43,7 @@ export function ConfirmDialog({
       open={open}
       onOpenChange={(next) => !pending && onOpenChange(next)}
     >
-      <AlertDialogContent>
+      <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           {description ? (

@@ -1,7 +1,7 @@
 import { useForm } from '@tanstack/react-form'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import {
@@ -49,15 +49,18 @@ import { Input } from '@/components/ui/input'
 interface ApplicationTokensDialogProps {
   application: ApplicationResponse
   onOpenChange: (open: boolean) => void
+  onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus']
 }
 
 export function ApplicationTokensDialog({
   application,
   onOpenChange,
+  onCloseAutoFocus,
 }: ApplicationTokensDialogProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const { sessionEpoch, isSessionCurrent } = useSession()
+  const revokeReturnTarget = useRef<HTMLButtonElement | null>(null)
   const mountedRef = useRef(true)
   const submittingRef = useRef(false)
   const [page, setPage] = useState(1)
@@ -181,7 +184,10 @@ export function ApplicationTokensDialog({
           if (!next) close()
         }}
       >
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent
+          onCloseAutoFocus={onCloseAutoFocus}
+          className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
+        >
           <DialogHeader>
             <DialogTitle>{t('applications.tokens.title')}</DialogTitle>
             <DialogDescription>
@@ -328,7 +334,10 @@ export function ApplicationTokensDialog({
               <TokenCards
                 tokens={rows}
                 emptyLabel={t('applications.tokens.noTokens')}
-                onRevoke={setRevokeTarget}
+                onRevoke={(token, trigger) => {
+                  revokeReturnTarget.current = trigger ?? null
+                  setRevokeTarget(token)
+                }}
               />
               <TablePagination
                 page={page}
@@ -356,6 +365,14 @@ export function ApplicationTokensDialog({
       </Dialog>
 
       <ConfirmDialog
+        onCloseAutoFocus={(event) => {
+          const target = revokeReturnTarget.current
+          revokeReturnTarget.current = null
+          if (target?.isConnected) {
+            event.preventDefault()
+            target.focus()
+          }
+        }}
         open={revokeTarget !== null}
         title={t('applications.confirmations.revokeTitle')}
         description={

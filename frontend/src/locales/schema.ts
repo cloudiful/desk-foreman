@@ -55,6 +55,7 @@ export interface MessageSchema {
   operations: OperationsMessages
   workspaceBindings: WorkspaceBindingsMessages
   shared: {
+    actions: { more: string }
     requestFailed: string
     duration: {
       seconds: string

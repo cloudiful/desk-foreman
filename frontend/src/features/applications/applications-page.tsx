@@ -1,9 +1,29 @@
 import { FilterBar } from '@cloudiful/ui/filter'
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuPortal,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuTrigger,
+  MenuTriggerButton,
+  RowContextMenuTrigger,
+} from '@cloudiful/ui/menu'
 import { useTheme } from '@/lib/theme-context'
 import { useQuery } from '@tanstack/react-query'
 import type { DataTableColumn } from '@/components/data-table'
 import { AppWindow, KeyRound, Pencil, Plus, RefreshCw } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   listApplicationsOptions,
@@ -36,9 +56,32 @@ type StatusFilter = 'all' | 'active' | 'inactive'
 
 const FILTER_DEBOUNCE_MS = 250
 
+const ApplicationActions = createContext<
+  (row: ApplicationResponse) => ReactNode
+>(() => null)
+
+function ApplicationActionsCell({
+  row,
+}: {
+  row: { original: ApplicationResponse }
+}) {
+  return useContext(ApplicationActions)(row.original)
+}
+
 export function ApplicationsPage() {
   const { t } = useTranslation()
   const { mode } = useTheme()
+  const menuTriggers = useRef(new Map<number, HTMLButtonElement>())
+  const dialogReturnTarget = useRef<HTMLButtonElement | null>(null)
+
+  function restoreMenuFocus(event: Event) {
+    const target = dialogReturnTarget.current
+    dialogReturnTarget.current = null
+    if (target?.isConnected) {
+      event.preventDefault()
+      target.focus()
+    }
+  }
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [page, setPage] = useState(1)
@@ -75,6 +118,63 @@ export function ApplicationsPage() {
   useEffect(() => {
     if (applicationsQuery.isSuccess && page > totalPages) setPage(totalPages)
   }, [applicationsQuery.isSuccess, page, totalPages])
+
+  function commands(row: ApplicationResponse, context = false) {
+    const Item = context ? ContextMenuItem : DropdownMenuItem
+    return (
+      <>
+        <Item
+          onSelect={() => {
+            dialogReturnTarget.current =
+              menuTriggers.current.get(row.application_id) ?? null
+            setFormTarget(row)
+          }}
+        >
+          <Pencil aria-hidden="true" />
+          {t('applications.actions.edit')}
+        </Item>
+        <Item
+          onSelect={() => {
+            dialogReturnTarget.current =
+              menuTriggers.current.get(row.application_id) ?? null
+            setTokensTarget(row)
+          }}
+        >
+          <KeyRound aria-hidden="true" />
+          {t('applications.actions.tokens')}
+        </Item>
+      </>
+    )
+  }
+
+  function dropdown(row: ApplicationResponse) {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <MenuTriggerButton
+            ref={(element) => {
+              if (element) menuTriggers.current.set(row.application_id, element)
+              else menuTriggers.current.delete(row.application_id)
+            }}
+            data-theme={mode}
+            aria-label={`${t('shared.actions.more')}: ${row.name} #${row.application_id}`}
+            onClick={(event) => event.stopPropagation()}
+            onContextMenu={(event) => event.stopPropagation()}
+          />
+        </DropdownMenuTrigger>
+        <DropdownMenuPortal>
+          <DropdownMenuContent
+            data-theme={mode}
+            align="end"
+            onClick={(event) => event.stopPropagation()}
+            onContextMenu={(event) => event.stopPropagation()}
+          >
+            {commands(row)}
+          </DropdownMenuContent>
+        </DropdownMenuPortal>
+      </DropdownMenu>
+    )
+  }
 
   const columns: DataTableColumn<ApplicationResponse>[] = [
     {
@@ -145,26 +245,7 @@ export function ApplicationsPage() {
     {
       id: 'actions',
       header: '',
-      cell: ({ row }) => (
-        <div className="flex justify-end gap-1">
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label={t('applications.actions.edit')}
-            onClick={() => setFormTarget(row.original)}
-          >
-            <Pencil aria-hidden="true" />
-          </Button>
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label={t('applications.actions.tokens')}
-            onClick={() => setTokensTarget(row.original)}
-          >
-            <KeyRound aria-hidden="true" />
-          </Button>
-        </div>
-      ),
+      cell: ApplicationActionsCell,
     },
   ]
 
@@ -184,7 +265,10 @@ export function ApplicationsPage() {
             </Button>
             <Button
               aria-label={t('applications.actions.create')}
-              onClick={() => setFormTarget(null)}
+              onClick={() => {
+                dialogReturnTarget.current = null
+                setFormTarget(null)
+              }}
             >
               <Plus aria-hidden="true" />
               <span className="hidden sm:inline">
@@ -248,23 +332,39 @@ export function ApplicationsPage() {
               />
             </div>
           ) : (
-            <DataTable
-              columns={columns}
-              data={rows}
-              getRowId={(row) => String(row.application_id)}
-              loading={applicationsQuery.isPending}
-              emptyTitle={
-                search
-                  ? t('applications.empty.matchingTitle')
-                  : t('applications.empty.title')
-              }
-              emptyDescription={
-                search
-                  ? t('applications.empty.searchDescription')
-                  : t('applications.empty.description')
-              }
-              caption={t('applications.table.application')}
-            />
+            <ApplicationActions value={dropdown}>
+              <DataTable
+                wrapRow={(row, element) => (
+                  <ContextMenu>
+                    <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
+                    <ContextMenuPortal>
+                      <ContextMenuContent
+                        data-theme={mode}
+                        onClick={(event) => event.stopPropagation()}
+                        onContextMenu={(event) => event.stopPropagation()}
+                      >
+                        {commands(row, true)}
+                      </ContextMenuContent>
+                    </ContextMenuPortal>
+                  </ContextMenu>
+                )}
+                columns={columns}
+                data={rows}
+                getRowId={(row) => String(row.application_id)}
+                loading={applicationsQuery.isPending}
+                emptyTitle={
+                  search
+                    ? t('applications.empty.matchingTitle')
+                    : t('applications.empty.title')
+                }
+                emptyDescription={
+                  search
+                    ? t('applications.empty.searchDescription')
+                    : t('applications.empty.description')
+                }
+                caption={t('applications.table.application')}
+              />
+            </ApplicationActions>
           )}
         </CardContent>
 
@@ -277,6 +377,7 @@ export function ApplicationsPage() {
 
       {formTarget !== undefined ? (
         <ApplicationFormDialog
+          onCloseAutoFocus={restoreMenuFocus}
           key={formTarget?.application_id ?? 'new'}
           application={formTarget}
           onOpenChange={(open) => {
@@ -287,6 +388,7 @@ export function ApplicationsPage() {
 
       {tokensTarget ? (
         <ApplicationTokensDialog
+          onCloseAutoFocus={restoreMenuFocus}
           key={tokensTarget.application_id}
           application={tokensTarget}
           onOpenChange={(open) => {

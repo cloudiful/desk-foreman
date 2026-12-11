@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { WorkspaceRunnerResponse } from '@/api/generated'
 import { StatusBadge } from '@/components/status-badge'
@@ -13,17 +14,22 @@ import { formatDateTime } from '@/utils/format'
 interface RunnerDetailDialogProps {
   runner: WorkspaceRunnerResponse | null
   onClose: () => void
+  onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus']
 }
 
 export function RunnerDetailDialog({
   runner,
   onClose,
+  onCloseAutoFocus,
 }: RunnerDetailDialogProps) {
   const { t } = useTranslation()
 
   return (
     <Dialog open={runner !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
+        className="sm:max-w-xl"
+      >
         <DialogHeader>
           <DialogTitle>{t('operations.runners.detailsTitle')}</DialogTitle>
           <DialogDescription>

@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { RunnerSessionResponse } from '@/api/generated'
 import { StatusBadge } from '@/components/status-badge'
@@ -13,17 +14,22 @@ import { formatDuration } from '@/utils/format'
 interface SessionDetailDialogProps {
   session: RunnerSessionResponse | null
   onClose: () => void
+  onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus']
 }
 
 export function SessionDetailDialog({
   session,
   onClose,
+  onCloseAutoFocus,
 }: SessionDetailDialogProps) {
   const { t } = useTranslation()
 
   return (
     <Dialog open={session !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
+        className="sm:max-w-xl"
+      >
         <DialogHeader>
           <DialogTitle>{t('operations.sessions.detailsTitle')}</DialogTitle>
           <DialogDescription>
