@@ -1,9 +1,29 @@
 import { FilterBar } from '@cloudiful/ui/filter'
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuPortal,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuTrigger,
+  MenuTriggerButton,
+  RowContextMenuTrigger,
+} from '@cloudiful/ui/menu'
 import { useTheme } from '@/lib/theme-context'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { DataTableColumn } from '@/components/data-table'
 import { Archive, ArchiveRestore, GitBranch, RefreshCw } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import {
@@ -53,9 +73,32 @@ function parseApplicationId(value: string): number | undefined {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined
 }
 
+const BindingActions = createContext<
+  (row: WorkspaceBindingResponse) => ReactNode
+>(() => null)
+
+function BindingActionsCell({
+  row,
+}: {
+  row: { original: WorkspaceBindingResponse }
+}) {
+  return useContext(BindingActions)(row.original)
+}
+
 export function WorkspaceBindingsPage() {
   const { t } = useTranslation()
   const { mode } = useTheme()
+  const menuTriggers = useRef(new Map<number, HTMLButtonElement>())
+  const dialogReturnTarget = useRef<HTMLButtonElement | null>(null)
+
+  function restoreMenuFocus(event: Event) {
+    const target = dialogReturnTarget.current
+    dialogReturnTarget.current = null
+    if (target?.isConnected) {
+      event.preventDefault()
+      target.focus()
+    }
+  }
   const [advancedExpanded, setAdvancedExpanded] = useState(false)
   const queryClient = useQueryClient()
   const [applicationId, setApplicationId] = useState('')
@@ -162,6 +205,79 @@ export function WorkspaceBindingsPage() {
     }
   }
 
+  function commands(row: WorkspaceBindingResponse, context = false) {
+    const Item = context ? ContextMenuItem : DropdownMenuItem
+    return (
+      <>
+        <Item
+          onSelect={() => {
+            dialogReturnTarget.current =
+              menuTriggers.current.get(row.workspace_binding_id) ?? null
+            setUpstreamsBinding(row)
+          }}
+        >
+          <GitBranch aria-hidden="true" />
+          {t('workspaceBindings.upstreams.actions.open')}
+        </Item>
+        {row.lifecycle_state === 'active' ? (
+          <Item
+            disabled={archiveBinding.isPending || restoreBinding.isPending}
+            onSelect={() => {
+              dialogReturnTarget.current =
+                menuTriggers.current.get(row.workspace_binding_id) ?? null
+              setActionTarget({ binding: row, action: 'archive' })
+            }}
+          >
+            <Archive aria-hidden="true" />
+            {t('workspaceBindings.actions.archive')}
+          </Item>
+        ) : (
+          <Item
+            disabled={archiveBinding.isPending || restoreBinding.isPending}
+            onSelect={() => {
+              dialogReturnTarget.current =
+                menuTriggers.current.get(row.workspace_binding_id) ?? null
+              setActionTarget({ binding: row, action: 'restore' })
+            }}
+          >
+            <ArchiveRestore aria-hidden="true" />
+            {t('workspaceBindings.actions.restore')}
+          </Item>
+        )}
+      </>
+    )
+  }
+
+  function dropdown(row: WorkspaceBindingResponse) {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <MenuTriggerButton
+            ref={(element) => {
+              if (element)
+                menuTriggers.current.set(row.workspace_binding_id, element)
+              else menuTriggers.current.delete(row.workspace_binding_id)
+            }}
+            data-theme={mode}
+            aria-label={`${t('shared.actions.more')}: #${row.workspace_binding_id}`}
+            onClick={(event) => event.stopPropagation()}
+            onContextMenu={(event) => event.stopPropagation()}
+          />
+        </DropdownMenuTrigger>
+        <DropdownMenuPortal>
+          <DropdownMenuContent
+            data-theme={mode}
+            align="end"
+            onClick={(event) => event.stopPropagation()}
+            onContextMenu={(event) => event.stopPropagation()}
+          >
+            {commands(row)}
+          </DropdownMenuContent>
+        </DropdownMenuPortal>
+      </DropdownMenu>
+    )
+  }
+
   const columns: DataTableColumn<WorkspaceBindingResponse>[] = [
     {
       accessorKey: 'workspace_binding_id',
@@ -225,41 +341,7 @@ export function WorkspaceBindingsPage() {
     {
       id: 'actions',
       header: '',
-      cell: ({ row }) => (
-        <div className="flex justify-end gap-1">
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label={t('workspaceBindings.upstreams.actions.open')}
-            onClick={() => setUpstreamsBinding(row.original)}
-          >
-            <GitBranch aria-hidden="true" />
-          </Button>
-          {row.original.lifecycle_state === 'active' ? (
-            <Button
-              size="icon"
-              variant="ghost"
-              aria-label={t('workspaceBindings.actions.archive')}
-              onClick={() =>
-                setActionTarget({ binding: row.original, action: 'archive' })
-              }
-            >
-              <Archive aria-hidden="true" />
-            </Button>
-          ) : (
-            <Button
-              size="icon"
-              variant="ghost"
-              aria-label={t('workspaceBindings.actions.restore')}
-              onClick={() =>
-                setActionTarget({ binding: row.original, action: 'restore' })
-              }
-            >
-              <ArchiveRestore aria-hidden="true" />
-            </Button>
-          )}
-        </div>
-      ),
+      cell: BindingActionsCell,
     },
   ]
 
@@ -384,15 +466,31 @@ export function WorkspaceBindingsPage() {
               />
             </div>
           ) : (
-            <DataTable
-              columns={columns}
-              data={rows}
-              getRowId={(row) => String(row.workspace_binding_id)}
-              loading={bindingsQuery.isPending}
-              emptyTitle={t('workspaceBindings.empty.title')}
-              emptyDescription={t('workspaceBindings.empty.description')}
-              caption={t('workspaceBindings.table.binding')}
-            />
+            <BindingActions value={dropdown}>
+              <DataTable
+                wrapRow={(row, element) => (
+                  <ContextMenu>
+                    <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
+                    <ContextMenuPortal>
+                      <ContextMenuContent
+                        data-theme={mode}
+                        onClick={(event) => event.stopPropagation()}
+                        onContextMenu={(event) => event.stopPropagation()}
+                      >
+                        {commands(row, true)}
+                      </ContextMenuContent>
+                    </ContextMenuPortal>
+                  </ContextMenu>
+                )}
+                columns={columns}
+                data={rows}
+                getRowId={(row) => String(row.workspace_binding_id)}
+                loading={bindingsQuery.isPending}
+                emptyTitle={t('workspaceBindings.empty.title')}
+                emptyDescription={t('workspaceBindings.empty.description')}
+                caption={t('workspaceBindings.table.binding')}
+              />
+            </BindingActions>
           )}
         </CardContent>
 
@@ -405,6 +503,7 @@ export function WorkspaceBindingsPage() {
 
       {upstreamsBinding ? (
         <WorkspaceGitUpstreamsDialog
+          onCloseAutoFocus={restoreMenuFocus}
           key={upstreamsBinding.workspace_binding_id}
           binding={upstreamsBinding}
           onOpenChange={(open) => {
@@ -414,6 +513,7 @@ export function WorkspaceBindingsPage() {
       ) : null}
 
       <ConfirmDialog
+        onCloseAutoFocus={restoreMenuFocus}
         open={actionTarget !== null}
         title={
           actionTarget

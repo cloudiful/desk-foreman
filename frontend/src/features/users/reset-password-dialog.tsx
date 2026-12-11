@@ -1,6 +1,6 @@
 import { useForm } from '@tanstack/react-form'
 import { CircleAlert, KeyRound } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef, useState, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { resetUserPasswordMutation, type UserResponse } from '@/api/generated'
@@ -29,11 +29,13 @@ const MINIMUM_PASSWORD_LENGTH = 8
 interface ResetPasswordDialogProps {
   user: UserResponse
   onOpenChange: (open: boolean) => void
+  onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus']
 }
 
 export function ResetPasswordDialog({
   user,
   onOpenChange,
+  onCloseAutoFocus,
 }: ResetPasswordDialogProps) {
   const { t } = useTranslation()
   const { sessionEpoch, isSessionCurrent } = useSession()
@@ -87,7 +89,10 @@ export function ResetPasswordDialog({
         if (!next) close()
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
+        className="sm:max-w-md"
+      >
         <DialogHeader>
           <DialogTitle>{t('users.confirmations.resetTitle')}</DialogTitle>
           <DialogDescription>

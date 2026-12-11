@@ -1,7 +1,29 @@
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuPortal,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuTrigger,
+  MenuTriggerButton,
+  RowContextMenuTrigger,
+} from '@cloudiful/ui/menu'
+import { useTheme } from '@/lib/theme-context'
 import { useQuery } from '@tanstack/react-query'
 import type { DataTableColumn } from '@/components/data-table'
 import { Eye, RefreshCw } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { listAuditLogsOptions, type AuditLogResponse } from '@/api/generated'
 import { errorMessage } from '@/api/http'
@@ -34,8 +56,28 @@ function truncateId(id: string): string {
   return id.length > 14 ? `${id.slice(0, 14)}…` : id
 }
 
+const AuditActions = createContext<(row: AuditLogResponse) => ReactNode>(
+  () => null,
+)
+
+function AuditActionsCell({ row }: { row: { original: AuditLogResponse } }) {
+  return useContext(AuditActions)(row.original)
+}
+
 export function AuditPage() {
   const { t } = useTranslation()
+  const { mode } = useTheme()
+  const menuTriggers = useRef(new Map<number, HTMLButtonElement>())
+  const dialogReturnTarget = useRef<HTMLButtonElement | null>(null)
+
+  function restoreMenuFocus(event: Event) {
+    const target = dialogReturnTarget.current
+    dialogReturnTarget.current = null
+    if (target?.isConnected) {
+      event.preventDefault()
+      target.focus()
+    }
+  }
   const [actionFilter, setActionFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState<OutcomeFilter>('all')
   const [page, setPage] = useState(1)
@@ -69,6 +111,51 @@ export function AuditPage() {
   useEffect(() => {
     if (auditQuery.isSuccess && page > totalPages) setPage(totalPages)
   }, [auditQuery.isSuccess, page, totalPages])
+
+  function commands(row: AuditLogResponse, context = false) {
+    const Item = context ? ContextMenuItem : DropdownMenuItem
+    return (
+      <Item
+        onSelect={() => {
+          dialogReturnTarget.current =
+            menuTriggers.current.get(row.audit_id) ?? null
+          setDetail(row)
+        }}
+      >
+        <Eye aria-hidden="true" />
+        {t('audit.detailsAriaLabel')}
+      </Item>
+    )
+  }
+
+  function dropdown(row: AuditLogResponse) {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <MenuTriggerButton
+            ref={(element) => {
+              if (element) menuTriggers.current.set(row.audit_id, element)
+              else menuTriggers.current.delete(row.audit_id)
+            }}
+            data-theme={mode}
+            aria-label={`${t('shared.actions.more')}: ${row.action} #${row.audit_id}`}
+            onClick={(event) => event.stopPropagation()}
+            onContextMenu={(event) => event.stopPropagation()}
+          />
+        </DropdownMenuTrigger>
+        <DropdownMenuPortal>
+          <DropdownMenuContent
+            data-theme={mode}
+            align="end"
+            onClick={(event) => event.stopPropagation()}
+            onContextMenu={(event) => event.stopPropagation()}
+          >
+            {commands(row)}
+          </DropdownMenuContent>
+        </DropdownMenuPortal>
+      </DropdownMenu>
+    )
+  }
 
   const columns = useMemo<DataTableColumn<AuditLogResponse>[]>(
     () => [
@@ -137,18 +224,7 @@ export function AuditPage() {
       {
         id: 'actions',
         header: '',
-        cell: ({ row }) => (
-          <div className="flex justify-end">
-            <Button
-              size="icon"
-              variant="ghost"
-              aria-label={t('audit.detailsAriaLabel')}
-              onClick={() => setDetail(row.original)}
-            >
-              <Eye aria-hidden="true" />
-            </Button>
-          </div>
-        ),
+        cell: AuditActionsCell,
       },
     ],
     [t],
@@ -215,15 +291,31 @@ export function AuditPage() {
               />
             </div>
           ) : (
-            <DataTable
-              columns={columns}
-              data={rows}
-              getRowId={(row) => String(row.audit_id)}
-              loading={auditQuery.isPending}
-              emptyTitle={t('audit.noEvents')}
-              emptyDescription={t('audit.noEventsDescription')}
-              caption={t('audit.detailTitle')}
-            />
+            <AuditActions value={dropdown}>
+              <DataTable
+                wrapRow={(row, element) => (
+                  <ContextMenu>
+                    <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
+                    <ContextMenuPortal>
+                      <ContextMenuContent
+                        data-theme={mode}
+                        onClick={(event) => event.stopPropagation()}
+                        onContextMenu={(event) => event.stopPropagation()}
+                      >
+                        {commands(row, true)}
+                      </ContextMenuContent>
+                    </ContextMenuPortal>
+                  </ContextMenu>
+                )}
+                columns={columns}
+                data={rows}
+                getRowId={(row) => String(row.audit_id)}
+                loading={auditQuery.isPending}
+                emptyTitle={t('audit.noEvents')}
+                emptyDescription={t('audit.noEventsDescription')}
+                caption={t('audit.detailTitle')}
+              />
+            </AuditActions>
           )}
         </CardContent>
 
@@ -234,7 +326,11 @@ export function AuditPage() {
         />
       </Card>
 
-      <AuditDetailDialog event={detail} onClose={() => setDetail(null)} />
+      <AuditDetailDialog
+        onCloseAutoFocus={restoreMenuFocus}
+        event={detail}
+        onClose={() => setDetail(null)}
+      />
     </div>
   )
 }

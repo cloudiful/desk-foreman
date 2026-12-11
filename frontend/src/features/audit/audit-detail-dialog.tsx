@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AuditLogResponse } from '@/api/generated'
 import {
@@ -21,14 +22,22 @@ function payloadPreview(payload: unknown): string {
 interface AuditDetailDialogProps {
   event: AuditLogResponse | null
   onClose: () => void
+  onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus']
 }
 
-export function AuditDetailDialog({ event, onClose }: AuditDetailDialogProps) {
+export function AuditDetailDialog({
+  event,
+  onClose,
+  onCloseAutoFocus,
+}: AuditDetailDialogProps) {
   const { t } = useTranslation()
 
   return (
     <Dialog open={event !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
+        className="sm:max-w-2xl"
+      >
         <DialogHeader>
           <DialogTitle>{t('audit.detailTitle')}</DialogTitle>
           <DialogDescription>

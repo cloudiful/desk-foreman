@@ -1,7 +1,7 @@
 import { useForm } from '@tanstack/react-form'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CircleAlert } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import {
@@ -51,12 +51,14 @@ interface RunnerManagerFormDialogProps {
   manager: RunnerManagerResponse | null
   onCreatedToken: (token: string) => void
   onOpenChange: (open: boolean) => void
+  onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus']
 }
 
 export function RunnerManagerFormDialog({
   manager,
   onCreatedToken,
   onOpenChange,
+  onCloseAutoFocus,
 }: RunnerManagerFormDialogProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -170,7 +172,10 @@ export function RunnerManagerFormDialog({
         if (!next) close()
       }}
     >
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
+        className="max-h-[90vh] overflow-y-auto sm:max-w-3xl"
+      >
         <DialogHeader>
           <DialogTitle>
             {isEdit

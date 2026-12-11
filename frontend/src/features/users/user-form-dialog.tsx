@@ -1,7 +1,7 @@
 import { useForm } from '@tanstack/react-form'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CircleAlert } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef, useState, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import {
@@ -56,9 +56,14 @@ function defaultTimezone(): string {
 interface UserFormDialogProps {
   user: UserResponse | null
   onOpenChange: (open: boolean) => void
+  onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus']
 }
 
-export function UserFormDialog({ user, onOpenChange }: UserFormDialogProps) {
+export function UserFormDialog({
+  user,
+  onOpenChange,
+  onCloseAutoFocus,
+}: UserFormDialogProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const { sessionEpoch, isSessionCurrent } = useSession()
@@ -151,7 +156,10 @@ export function UserFormDialog({ user, onOpenChange }: UserFormDialogProps) {
         if (!next) close()
       }}
     >
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
+        className="max-h-[90vh] overflow-y-auto sm:max-w-lg"
+      >
         <DialogHeader>
           <DialogTitle>
             {isEdit

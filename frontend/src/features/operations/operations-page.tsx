@@ -1,3 +1,17 @@
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuPortal,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuTrigger,
+  MenuTriggerButton,
+  RowContextMenuTrigger,
+} from '@cloudiful/ui/menu'
+import { useTheme } from '@/lib/theme-context'
 import { useQuery } from '@tanstack/react-query'
 import type { DataTableColumn } from '@/components/data-table'
 import {
@@ -8,7 +22,15 @@ import {
   TerminalSquare,
   TriangleAlert,
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   listRunnerSessionsOptions,
@@ -46,8 +68,43 @@ function readAutoRefresh(): boolean {
   }
 }
 
+const RunnerActions = createContext<
+  (row: WorkspaceRunnerResponse) => ReactNode
+>(() => null)
+const SessionActions = createContext<(row: RunnerSessionResponse) => ReactNode>(
+  () => null,
+)
+
+function RunnerActionsCell({
+  row,
+}: {
+  row: { original: WorkspaceRunnerResponse }
+}) {
+  return useContext(RunnerActions)(row.original)
+}
+function SessionActionsCell({
+  row,
+}: {
+  row: { original: RunnerSessionResponse }
+}) {
+  return useContext(SessionActions)(row.original)
+}
+
 export function OperationsPage() {
   const { t } = useTranslation()
+  const { mode } = useTheme()
+  const runnerMenuTriggers = useRef(new Map<number, HTMLButtonElement>())
+  const sessionMenuTriggers = useRef(new Map<number, HTMLButtonElement>())
+  const dialogReturnTarget = useRef<HTMLButtonElement | null>(null)
+
+  function restoreMenuFocus(event: Event) {
+    const target = dialogReturnTarget.current
+    dialogReturnTarget.current = null
+    if (target?.isConnected) {
+      event.preventDefault()
+      target.focus()
+    }
+  }
   const [autoRefresh, setAutoRefresh] = useState(readAutoRefresh)
   const [runnersPage, setRunnersPage] = useState(1)
   const [sessionsPage, setSessionsPage] = useState(1)
@@ -121,6 +178,95 @@ export function OperationsPage() {
   const sessionTotal = sessionsQuery.data?.total ?? 0
   const summary = summaryQuery.data
 
+  function runnerCommands(row: WorkspaceRunnerResponse, context = false) {
+    const Item = context ? ContextMenuItem : DropdownMenuItem
+    return (
+      <Item
+        onSelect={() => {
+          dialogReturnTarget.current =
+            runnerMenuTriggers.current.get(row.runner_id) ?? null
+          setRunnerDetail(row)
+        }}
+      >
+        <Eye aria-hidden="true" />
+        {t('operations.runners.detailsAriaLabel')}
+      </Item>
+    )
+  }
+  function sessionCommands(row: RunnerSessionResponse, context = false) {
+    const Item = context ? ContextMenuItem : DropdownMenuItem
+    return (
+      <Item
+        onSelect={() => {
+          dialogReturnTarget.current =
+            sessionMenuTriggers.current.get(row.session_id) ?? null
+          setSessionDetail(row)
+        }}
+      >
+        <Eye aria-hidden="true" />
+        {t('operations.sessions.detailsAriaLabel')}
+      </Item>
+    )
+  }
+  function runnerDropdown(row: WorkspaceRunnerResponse) {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <MenuTriggerButton
+            data-theme={mode}
+            ref={(element) => {
+              if (element)
+                runnerMenuTriggers.current.set(row.runner_id, element)
+              else runnerMenuTriggers.current.delete(row.runner_id)
+            }}
+            aria-label={`${t('shared.actions.more')}: ${row.container_name} #${row.runner_id}`}
+            onClick={(event) => event.stopPropagation()}
+            onContextMenu={(event) => event.stopPropagation()}
+          />
+        </DropdownMenuTrigger>
+        <DropdownMenuPortal>
+          <DropdownMenuContent
+            data-theme={mode}
+            align="end"
+            onClick={(event) => event.stopPropagation()}
+            onContextMenu={(event) => event.stopPropagation()}
+          >
+            {runnerCommands(row)}
+          </DropdownMenuContent>
+        </DropdownMenuPortal>
+      </DropdownMenu>
+    )
+  }
+  function sessionDropdown(row: RunnerSessionResponse) {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <MenuTriggerButton
+            data-theme={mode}
+            ref={(element) => {
+              if (element)
+                sessionMenuTriggers.current.set(row.session_id, element)
+              else sessionMenuTriggers.current.delete(row.session_id)
+            }}
+            aria-label={`${t('shared.actions.more')}: #${row.session_id}`}
+            onClick={(event) => event.stopPropagation()}
+            onContextMenu={(event) => event.stopPropagation()}
+          />
+        </DropdownMenuTrigger>
+        <DropdownMenuPortal>
+          <DropdownMenuContent
+            data-theme={mode}
+            align="end"
+            onClick={(event) => event.stopPropagation()}
+            onContextMenu={(event) => event.stopPropagation()}
+          >
+            {sessionCommands(row)}
+          </DropdownMenuContent>
+        </DropdownMenuPortal>
+      </DropdownMenu>
+    )
+  }
+
   const runnerColumns = useMemo<DataTableColumn<WorkspaceRunnerResponse>[]>(
     () => [
       {
@@ -168,18 +314,7 @@ export function OperationsPage() {
       {
         id: 'actions',
         header: '',
-        cell: ({ row }) => (
-          <div className="flex justify-end">
-            <Button
-              size="icon"
-              variant="ghost"
-              aria-label={t('operations.runners.detailsAriaLabel')}
-              onClick={() => setRunnerDetail(row.original)}
-            >
-              <Eye aria-hidden="true" />
-            </Button>
-          </div>
-        ),
+        cell: RunnerActionsCell,
       },
     ],
     [t],
@@ -242,18 +377,7 @@ export function OperationsPage() {
       {
         id: 'actions',
         header: '',
-        cell: ({ row }) => (
-          <div className="flex justify-end">
-            <Button
-              size="icon"
-              variant="ghost"
-              aria-label={t('operations.sessions.detailsAriaLabel')}
-              onClick={() => setSessionDetail(row.original)}
-            >
-              <Eye aria-hidden="true" />
-            </Button>
-          </div>
-        ),
+        cell: SessionActionsCell,
       },
     ],
     [t],
@@ -342,15 +466,31 @@ export function OperationsPage() {
 
           <TabsContent value="runners">
             <CardContent className="p-0">
-              <DataTable
-                columns={runnerColumns}
-                data={runners}
-                getRowId={(row) => String(row.runner_id)}
-                loading={runnersQuery.isPending}
-                emptyTitle={t('operations.runners.emptyTitle')}
-                emptyDescription={t('operations.runners.emptyDescription')}
-                caption={t('operations.tabs.runners', { count: runnerTotal })}
-              />
+              <RunnerActions value={runnerDropdown}>
+                <DataTable
+                  wrapRow={(row, element) => (
+                    <ContextMenu>
+                      <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
+                      <ContextMenuPortal>
+                        <ContextMenuContent
+                          data-theme={mode}
+                          onClick={(event) => event.stopPropagation()}
+                          onContextMenu={(event) => event.stopPropagation()}
+                        >
+                          {runnerCommands(row, true)}
+                        </ContextMenuContent>
+                      </ContextMenuPortal>
+                    </ContextMenu>
+                  )}
+                  columns={runnerColumns}
+                  data={runners}
+                  getRowId={(row) => String(row.runner_id)}
+                  loading={runnersQuery.isPending}
+                  emptyTitle={t('operations.runners.emptyTitle')}
+                  emptyDescription={t('operations.runners.emptyDescription')}
+                  caption={t('operations.tabs.runners', { count: runnerTotal })}
+                />
+              </RunnerActions>
             </CardContent>
             <TablePagination
               page={runnersPage}
@@ -361,15 +501,33 @@ export function OperationsPage() {
 
           <TabsContent value="sessions">
             <CardContent className="p-0">
-              <DataTable
-                columns={sessionColumns}
-                data={sessions}
-                getRowId={(row) => String(row.session_id)}
-                loading={sessionsQuery.isPending}
-                emptyTitle={t('operations.sessions.emptyTitle')}
-                emptyDescription={t('operations.sessions.emptyDescription')}
-                caption={t('operations.tabs.sessions', { count: sessionTotal })}
-              />
+              <SessionActions value={sessionDropdown}>
+                <DataTable
+                  wrapRow={(row, element) => (
+                    <ContextMenu>
+                      <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
+                      <ContextMenuPortal>
+                        <ContextMenuContent
+                          data-theme={mode}
+                          onClick={(event) => event.stopPropagation()}
+                          onContextMenu={(event) => event.stopPropagation()}
+                        >
+                          {sessionCommands(row, true)}
+                        </ContextMenuContent>
+                      </ContextMenuPortal>
+                    </ContextMenu>
+                  )}
+                  columns={sessionColumns}
+                  data={sessions}
+                  getRowId={(row) => String(row.session_id)}
+                  loading={sessionsQuery.isPending}
+                  emptyTitle={t('operations.sessions.emptyTitle')}
+                  emptyDescription={t('operations.sessions.emptyDescription')}
+                  caption={t('operations.tabs.sessions', {
+                    count: sessionTotal,
+                  })}
+                />
+              </SessionActions>
             </CardContent>
             <TablePagination
               page={sessionsPage}
@@ -381,10 +539,12 @@ export function OperationsPage() {
       </Card>
 
       <RunnerDetailDialog
+        onCloseAutoFocus={restoreMenuFocus}
         runner={runnerDetail}
         onClose={() => setRunnerDetail(null)}
       />
       <SessionDetailDialog
+        onCloseAutoFocus={restoreMenuFocus}
         session={sessionDetail}
         onClose={() => setSessionDetail(null)}
       />

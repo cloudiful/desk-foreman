@@ -56,6 +56,7 @@ const zhCN = {
   operations,
   workspaceBindings,
   shared: {
+    actions: { more: '更多操作' },
     requestFailed: '请求失败',
     duration: {
       seconds: '{value}秒',
