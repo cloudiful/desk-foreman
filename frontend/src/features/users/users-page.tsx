@@ -12,7 +12,6 @@ import {
   MenuTriggerButton,
   RowContextMenuTrigger,
 } from '@cloudiful/ui/menu'
-import { useTheme } from '@/lib/theme-context'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { DataTableColumn } from '@/components/data-table'
 import {
@@ -86,7 +85,6 @@ function UserActionsCell({ row }: { row: { original: UserResponse } }) {
 
 export function UsersPage() {
   const { t } = useTranslation()
-  const { mode } = useTheme()
   const menuTriggers = useRef(new Map<number, HTMLButtonElement>())
   const dialogReturnTarget = useRef<HTMLButtonElement | null>(null)
 
@@ -280,7 +278,7 @@ export function UsersPage() {
               if (element) menuTriggers.current.set(row.user_id, element)
               else menuTriggers.current.delete(row.user_id)
             }}
-            data-theme={mode}
+            data-theme="dark"
             aria-label={`${t('users.actions.more')}: ${row.login_name} #${row.user_id}`}
             onClick={(event) => event.stopPropagation()}
             onContextMenu={(event) => event.stopPropagation()}
@@ -288,7 +286,7 @@ export function UsersPage() {
         </DropdownMenuTrigger>
         <DropdownMenuPortal>
           <DropdownMenuContent
-            data-theme={mode}
+            data-theme="dark"
             align="end"
             onClick={(event) => event.stopPropagation()}
             onContextMenu={(event) => event.stopPropagation()}
@@ -400,7 +398,6 @@ export function UsersPage() {
       <Card>
         <FilterBar
           label={t('users.filters.label')}
-          theme={mode}
           actions={
             <>
               <span className="text-sm text-muted-foreground">
@@ -504,7 +501,7 @@ export function UsersPage() {
                     <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
                     <ContextMenuPortal>
                       <ContextMenuContent
-                        data-theme={mode}
+                        data-theme="dark"
                         onClick={(event) => event.stopPropagation()}
                         onContextMenu={(event) => event.stopPropagation()}
                       >

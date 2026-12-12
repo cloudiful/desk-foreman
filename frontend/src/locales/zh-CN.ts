@@ -29,13 +29,10 @@ const zhCN = {
       audit: '审计日志',
     },
     settings: '设置',
-    darkMode: '深色模式',
     changePassword: '修改密码',
     signOut: '退出登录',
     openNavigation: '打开导航',
     openUserMenu: '打开用户菜单',
-    switchToLightMode: '切换到浅色模式',
-    switchToDarkMode: '切换到深色模式',
     language: '语言',
     languages: {
       enUS: '英语',

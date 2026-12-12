@@ -12,7 +12,6 @@ import {
   MenuTriggerButton,
   RowContextMenuTrigger,
 } from '@cloudiful/ui/menu'
-import { useTheme } from '@/lib/theme-context'
 import { useQuery } from '@tanstack/react-query'
 import type { DataTableColumn } from '@/components/data-table'
 import { AppWindow, KeyRound, Pencil, Plus, RefreshCw } from 'lucide-react'
@@ -70,7 +69,6 @@ function ApplicationActionsCell({
 
 export function ApplicationsPage() {
   const { t } = useTranslation()
-  const { mode } = useTheme()
   const menuTriggers = useRef(new Map<number, HTMLButtonElement>())
   const dialogReturnTarget = useRef<HTMLButtonElement | null>(null)
 
@@ -156,7 +154,7 @@ export function ApplicationsPage() {
               if (element) menuTriggers.current.set(row.application_id, element)
               else menuTriggers.current.delete(row.application_id)
             }}
-            data-theme={mode}
+            data-theme="dark"
             aria-label={`${t('shared.actions.more')}: ${row.name} #${row.application_id}`}
             onClick={(event) => event.stopPropagation()}
             onContextMenu={(event) => event.stopPropagation()}
@@ -164,7 +162,7 @@ export function ApplicationsPage() {
         </DropdownMenuTrigger>
         <DropdownMenuPortal>
           <DropdownMenuContent
-            data-theme={mode}
+            data-theme="dark"
             align="end"
             onClick={(event) => event.stopPropagation()}
             onContextMenu={(event) => event.stopPropagation()}
@@ -282,7 +280,6 @@ export function ApplicationsPage() {
       <Card>
         <FilterBar
           label={t('applications.filters.label')}
-          theme={mode}
           actions={
             <span className="text-sm text-muted-foreground">
               {t('applications.count', { total })}
@@ -339,7 +336,7 @@ export function ApplicationsPage() {
                     <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
                     <ContextMenuPortal>
                       <ContextMenuContent
-                        data-theme={mode}
+                        data-theme="dark"
                         onClick={(event) => event.stopPropagation()}
                         onContextMenu={(event) => event.stopPropagation()}
                       >

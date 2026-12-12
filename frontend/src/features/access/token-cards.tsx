@@ -15,7 +15,6 @@ import {
   MenuTriggerButton,
   RowContextMenuTrigger,
 } from '@cloudiful/ui/menu'
-import { useTheme } from '@/lib/theme-context'
 import { formatDateTime } from '@/utils/format'
 
 export interface TokenCardItem {
@@ -48,7 +47,6 @@ export function TokenCards<T extends TokenCardItem>({
   onRevoke,
 }: TokenCardsProps<T>) {
   const { t } = useTranslation()
-  const { mode } = useTheme()
   const menuTriggers = useRef(new Map<number, HTMLButtonElement>())
 
   function commands(token: T, context = false) {
@@ -108,7 +106,7 @@ export function TokenCards<T extends TokenCardItem>({
                         menuTriggers.current.set(token.token_id, element)
                       else menuTriggers.current.delete(token.token_id)
                     }}
-                    data-theme={mode}
+                    data-theme="dark"
                     aria-label={`${t('shared.actions.more')}: ${token.token_name} #${token.token_id}`}
                     onClick={(event) => event.stopPropagation()}
                     onContextMenu={(event) => event.stopPropagation()}
@@ -116,7 +114,7 @@ export function TokenCards<T extends TokenCardItem>({
                 </DropdownMenuTrigger>
                 <DropdownMenuPortal>
                   <DropdownMenuContent
-                    data-theme={mode}
+                    data-theme="dark"
                     align="end"
                     onClick={(event) => event.stopPropagation()}
                     onContextMenu={(event) => event.stopPropagation()}
@@ -129,7 +127,7 @@ export function TokenCards<T extends TokenCardItem>({
           </RowContextMenuTrigger>
           <ContextMenuPortal>
             <ContextMenuContent
-              data-theme={mode}
+              data-theme="dark"
               onClick={(event) => event.stopPropagation()}
               onContextMenu={(event) => event.stopPropagation()}
             >

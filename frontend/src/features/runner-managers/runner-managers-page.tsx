@@ -11,7 +11,6 @@ import {
   MenuTriggerButton,
   RowContextMenuTrigger,
 } from '@cloudiful/ui/menu'
-import { useTheme } from '@/lib/theme-context'
 import { useQuery } from '@tanstack/react-query'
 import type { DataTableColumn } from '@/components/data-table'
 import {
@@ -76,7 +75,6 @@ function ManagerActionsCell({
 
 export function RunnerManagersPage() {
   const { t } = useTranslation()
-  const { mode } = useTheme()
   const menuTriggers = useRef(new Map<number, HTMLButtonElement>())
   const dialogReturnTarget = useRef<HTMLButtonElement | null>(null)
 
@@ -155,7 +153,7 @@ export function RunnerManagersPage() {
                 menuTriggers.current.set(row.runner_manager_id, element)
               else menuTriggers.current.delete(row.runner_manager_id)
             }}
-            data-theme={mode}
+            data-theme="dark"
             aria-label={`${t('shared.actions.more')}: ${row.name} #${row.runner_manager_id}`}
             onClick={(event) => event.stopPropagation()}
             onContextMenu={(event) => event.stopPropagation()}
@@ -163,7 +161,7 @@ export function RunnerManagersPage() {
         </DropdownMenuTrigger>
         <DropdownMenuPortal>
           <DropdownMenuContent
-            data-theme={mode}
+            data-theme="dark"
             align="end"
             onClick={(event) => event.stopPropagation()}
             onContextMenu={(event) => event.stopPropagation()}
@@ -322,7 +320,7 @@ export function RunnerManagersPage() {
                     <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
                     <ContextMenuPortal>
                       <ContextMenuContent
-                        data-theme={mode}
+                        data-theme="dark"
                         onClick={(event) => event.stopPropagation()}
                         onContextMenu={(event) => event.stopPropagation()}
                       >
