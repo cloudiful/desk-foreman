@@ -8,7 +8,6 @@ import { DataTableView, type DataTableRowWrapper } from '@cloudiful/ui/table'
 import { useTranslation } from 'react-i18next'
 import { EmptyState } from '@/components/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useTheme } from '@/lib/theme-context'
 
 const dataTableFeatures = tableFeatures({})
 export type DataTableColumn<TData extends RowData> = ColumnDef<
@@ -43,7 +42,6 @@ export function DataTable<TData extends RowData>({
   wrapRow,
 }: DataTableProps<TData>) {
   const { t } = useTranslation()
-  const { mode } = useTheme()
   const table = useTable({
     features: dataTableFeatures,
     data,
@@ -55,7 +53,6 @@ export function DataTable<TData extends RowData>({
     <DataTableView
       table={table}
       label={caption ?? emptyTitle ?? t('shared.empty.noData')}
-      theme={mode}
       wrapRow={
         wrapRow ? (row, element) => wrapRow(row.original, element) : undefined
       }

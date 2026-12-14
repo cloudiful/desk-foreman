@@ -29,13 +29,10 @@ const enUS = {
       audit: 'Audit log',
     },
     settings: 'Settings',
-    darkMode: 'Dark mode',
     changePassword: 'Change password',
     signOut: 'Sign out',
     openNavigation: 'Open navigation',
     openUserMenu: 'Open user menu',
-    switchToLightMode: 'Switch to light mode',
-    switchToDarkMode: 'Switch to dark mode',
     language: 'Language',
     languages: {
       enUS: 'English',

@@ -11,7 +11,6 @@ import {
   MenuTriggerButton,
   RowContextMenuTrigger,
 } from '@cloudiful/ui/menu'
-import { useTheme } from '@/lib/theme-context'
 import { useQuery } from '@tanstack/react-query'
 import type { DataTableColumn } from '@/components/data-table'
 import { Eye, RefreshCw } from 'lucide-react'
@@ -66,7 +65,6 @@ function AuditActionsCell({ row }: { row: { original: AuditLogResponse } }) {
 
 export function AuditPage() {
   const { t } = useTranslation()
-  const { mode } = useTheme()
   const menuTriggers = useRef(new Map<number, HTMLButtonElement>())
   const dialogReturnTarget = useRef<HTMLButtonElement | null>(null)
 
@@ -137,7 +135,7 @@ export function AuditPage() {
               if (element) menuTriggers.current.set(row.audit_id, element)
               else menuTriggers.current.delete(row.audit_id)
             }}
-            data-theme={mode}
+            data-theme="dark"
             aria-label={`${t('shared.actions.more')}: ${row.action} #${row.audit_id}`}
             onClick={(event) => event.stopPropagation()}
             onContextMenu={(event) => event.stopPropagation()}
@@ -145,7 +143,7 @@ export function AuditPage() {
         </DropdownMenuTrigger>
         <DropdownMenuPortal>
           <DropdownMenuContent
-            data-theme={mode}
+            data-theme="dark"
             align="end"
             onClick={(event) => event.stopPropagation()}
             onContextMenu={(event) => event.stopPropagation()}
@@ -298,7 +296,7 @@ export function AuditPage() {
                     <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
                     <ContextMenuPortal>
                       <ContextMenuContent
-                        data-theme={mode}
+                        data-theme="dark"
                         onClick={(event) => event.stopPropagation()}
                         onContextMenu={(event) => event.stopPropagation()}
                       >

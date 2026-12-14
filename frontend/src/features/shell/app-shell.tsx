@@ -26,7 +26,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { useTheme } from '@/lib/theme-context'
 import { PageActionsContext } from './page-actions'
 import { useSession } from '@/features/auth/session-context'
 
@@ -39,7 +38,6 @@ interface NavItem {
 
 export function AppShell() {
   const { t, i18n } = useTranslation()
-  const { mode } = useTheme()
   const { user, logout } = useSession()
   const location = useLocation()
   const navigate = useNavigate()
@@ -156,7 +154,7 @@ export function AppShell() {
             </span>
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="start">
+        <DropdownMenuContent data-theme="dark" side="top" align="start">
           <DropdownMenuLabel>
             {user?.display_name ?? user?.login_name ?? t('shell.user')}
           </DropdownMenuLabel>
@@ -192,7 +190,6 @@ export function AppShell() {
       <SharedAppShell
         items={items}
         pathname={location.pathname}
-        theme={mode}
         locale={i18n.language}
         mobileOpen={navOpen}
         onMobileOpenChange={setNavOpen}

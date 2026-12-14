@@ -11,7 +11,6 @@ import {
   MenuTriggerButton,
   RowContextMenuTrigger,
 } from '@cloudiful/ui/menu'
-import { useTheme } from '@/lib/theme-context'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { DataTableColumn } from '@/components/data-table'
 import { Pencil, Plus, ToggleLeft, ToggleRight, Trash2 } from 'lucide-react'
@@ -76,7 +75,6 @@ export function WorkspaceGitUpstreamsDialog({
   onCloseAutoFocus,
 }: WorkspaceGitUpstreamsDialogProps) {
   const { t } = useTranslation()
-  const { mode } = useTheme()
   const menuTriggers = useRef(new Map<number, HTMLButtonElement>())
   const deleteReturnTarget = useRef<HTMLButtonElement | null>(null)
   const queryClient = useQueryClient()
@@ -242,7 +240,7 @@ export function WorkspaceGitUpstreamsDialog({
               if (element) menuTriggers.current.set(row.upstream_id, element)
               else menuTriggers.current.delete(row.upstream_id)
             }}
-            data-theme={mode}
+            data-theme="dark"
             aria-label={`${t('shared.actions.more')}: ${row.remote_alias} #${row.upstream_id}`}
             onClick={(event) => event.stopPropagation()}
             onContextMenu={(event) => event.stopPropagation()}
@@ -250,7 +248,7 @@ export function WorkspaceGitUpstreamsDialog({
         </DropdownMenuTrigger>
         <DropdownMenuPortal>
           <DropdownMenuContent
-            data-theme={mode}
+            data-theme="dark"
             align="end"
             onClick={(event) => event.stopPropagation()}
             onContextMenu={(event) => event.stopPropagation()}
@@ -374,7 +372,7 @@ export function WorkspaceGitUpstreamsDialog({
                     <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
                     <ContextMenuPortal>
                       <ContextMenuContent
-                        data-theme={mode}
+                        data-theme="dark"
                         onClick={(event) => event.stopPropagation()}
                         onContextMenu={(event) => event.stopPropagation()}
                       >

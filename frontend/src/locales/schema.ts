@@ -28,13 +28,10 @@ export interface MessageSchema {
       audit: string
     }
     settings: string
-    darkMode: string
     changePassword: string
     signOut: string
     openNavigation: string
     openUserMenu: string
-    switchToLightMode: string
-    switchToDarkMode: string
     language: string
     languages: {
       enUS: string

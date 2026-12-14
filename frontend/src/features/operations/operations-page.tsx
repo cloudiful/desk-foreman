@@ -11,7 +11,6 @@ import {
   MenuTriggerButton,
   RowContextMenuTrigger,
 } from '@cloudiful/ui/menu'
-import { useTheme } from '@/lib/theme-context'
 import { useQuery } from '@tanstack/react-query'
 import type { DataTableColumn } from '@/components/data-table'
 import {
@@ -92,7 +91,6 @@ function SessionActionsCell({
 
 export function OperationsPage() {
   const { t } = useTranslation()
-  const { mode } = useTheme()
   const runnerMenuTriggers = useRef(new Map<number, HTMLButtonElement>())
   const sessionMenuTriggers = useRef(new Map<number, HTMLButtonElement>())
   const dialogReturnTarget = useRef<HTMLButtonElement | null>(null)
@@ -213,7 +211,7 @@ export function OperationsPage() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <MenuTriggerButton
-            data-theme={mode}
+            data-theme="dark"
             ref={(element) => {
               if (element)
                 runnerMenuTriggers.current.set(row.runner_id, element)
@@ -226,7 +224,7 @@ export function OperationsPage() {
         </DropdownMenuTrigger>
         <DropdownMenuPortal>
           <DropdownMenuContent
-            data-theme={mode}
+            data-theme="dark"
             align="end"
             onClick={(event) => event.stopPropagation()}
             onContextMenu={(event) => event.stopPropagation()}
@@ -242,7 +240,7 @@ export function OperationsPage() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <MenuTriggerButton
-            data-theme={mode}
+            data-theme="dark"
             ref={(element) => {
               if (element)
                 sessionMenuTriggers.current.set(row.session_id, element)
@@ -255,7 +253,7 @@ export function OperationsPage() {
         </DropdownMenuTrigger>
         <DropdownMenuPortal>
           <DropdownMenuContent
-            data-theme={mode}
+            data-theme="dark"
             align="end"
             onClick={(event) => event.stopPropagation()}
             onContextMenu={(event) => event.stopPropagation()}
@@ -473,7 +471,7 @@ export function OperationsPage() {
                       <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
                       <ContextMenuPortal>
                         <ContextMenuContent
-                          data-theme={mode}
+                          data-theme="dark"
                           onClick={(event) => event.stopPropagation()}
                           onContextMenu={(event) => event.stopPropagation()}
                         >
@@ -508,7 +506,7 @@ export function OperationsPage() {
                       <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
                       <ContextMenuPortal>
                         <ContextMenuContent
-                          data-theme={mode}
+                          data-theme="dark"
                           onClick={(event) => event.stopPropagation()}
                           onContextMenu={(event) => event.stopPropagation()}
                         >

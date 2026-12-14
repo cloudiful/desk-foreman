@@ -8,7 +8,6 @@ import { configureHttpClient } from '@/api/http'
 import { AuthProvider } from '@/features/auth/auth-provider'
 import { useSession } from '@/features/auth/session-context'
 import { i18n } from '@/i18n'
-import { ThemeProvider } from '@/lib/theme'
 import { router } from '@/router'
 
 configureHttpClient()
@@ -37,12 +36,15 @@ export function App() {
   return (
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <AuthProvider>
-            <AppRoutes />
-            <Toaster position="bottom-right" richColors closeButton />
-          </AuthProvider>
-        </ThemeProvider>
+        <AuthProvider>
+          <AppRoutes />
+          <Toaster
+            theme="dark"
+            position="bottom-right"
+            richColors
+            closeButton
+          />
+        </AuthProvider>
       </QueryClientProvider>
     </I18nextProvider>
   )
