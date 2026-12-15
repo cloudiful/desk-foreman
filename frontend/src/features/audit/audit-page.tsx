@@ -30,10 +30,8 @@ import { DataTable } from '@/components/data-table'
 import { ErrorAlert } from '@/components/error-alert'
 import { PageHeader } from '@/components/page-header'
 import { TablePagination } from '@/components/table-pagination'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Badge, Button, Input } from '@cloudiful/ui/controls'
 import { Card, CardContent } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -170,7 +168,7 @@ export function AuditPage() {
         accessorKey: 'action',
         header: t('audit.columns.action'),
         cell: ({ row }) => (
-          <Badge variant="secondary">
+          <Badge>
             <code className="font-mono">{row.original.action}</code>
           </Badge>
         ),
@@ -238,7 +236,7 @@ export function AuditPage() {
             aria-label={t('audit.refresh')}
             onClick={() => void auditQuery.refetch()}
           >
-            <RefreshCw aria-hidden="true" />
+            <RefreshCw className="size-4" aria-hidden="true" />
           </Button>
         }
       />
@@ -250,7 +248,7 @@ export function AuditPage() {
             onChange={(event) => setActionFilter(event.target.value)}
             placeholder={t('audit.filterPlaceholder')}
             aria-label={t('audit.filterPlaceholder')}
-            className="md:max-w-sm"
+            className="w-full md:max-w-sm"
           />
           <Select
             value={statusFilter}
@@ -318,6 +316,7 @@ export function AuditPage() {
         </CardContent>
 
         <TablePagination
+          pageSize={AUDIT_PAGE_SIZE}
           page={page}
           totalPages={totalPages}
           onPageChange={setPage}

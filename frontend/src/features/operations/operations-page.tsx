@@ -45,8 +45,7 @@ import { PageHeader } from '@/components/page-header'
 import { StatCard } from '@/components/stat-card'
 import { StatusBadge } from '@/components/status-badge'
 import { TablePagination } from '@/components/table-pagination'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Badge, Button } from '@cloudiful/ui/controls'
 import { Card, CardContent } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -365,9 +364,7 @@ export function OperationsPage() {
           <span className="whitespace-nowrap text-sm text-muted-foreground">
             {formatDuration(row.original.wall_time_seconds)}
             {row.original.timed_out ? (
-              <Badge variant="secondary" className="ml-1">
-                {t('operations.timeout')}
-              </Badge>
+              <Badge className="ml-1">{t('operations.timeout')}</Badge>
             ) : null}
           </span>
         ),
@@ -405,12 +402,12 @@ export function OperationsPage() {
             />
             <Button
               variant="outline"
-              size="icon"
+              className="w-9 p-0"
               disabled={runnersQuery.isFetching}
               aria-label={t('operations.actions.refresh')}
               onClick={refresh}
             >
-              <RefreshCw aria-hidden="true" />
+              <RefreshCw className="size-4" aria-hidden="true" />
             </Button>
           </div>
         }

@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Skeleton } from '@cloudiful/ui/controls'
 
 interface StatCardProps {
   title: string

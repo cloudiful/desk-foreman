@@ -1,7 +1,7 @@
 import { CircleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
+import { Button } from '@cloudiful/ui/controls'
 
 export function RouteErrorPage() {
   const { t } = useTranslation()
@@ -15,7 +15,7 @@ export function RouteErrorPage() {
           <span>{t('app.errorBoundary.description')}</span>
           <Button
             variant="destructive"
-            size="sm"
+
             onClick={() => window.location.reload()}
           >
             {t('app.errorBoundary.reload')}

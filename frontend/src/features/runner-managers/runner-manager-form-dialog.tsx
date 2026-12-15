@@ -20,7 +20,7 @@ import {
 } from '@/lib/sensitive-mutation'
 import { useSession } from '@/features/auth/session-context'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
+import { Button, Input } from '@cloudiful/ui/controls'
 import {
   Dialog,
   DialogContent,
@@ -36,7 +36,6 @@ import {
   FieldGroup,
   FieldLabel,
 } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 
 const DEFAULT_ENDPOINT = 'http://desk-foreman-runner-manager:3001'
@@ -227,6 +226,7 @@ export function RunnerManagerFormDialog({
                       {t('runnerManagers.fields.name')}
                     </FieldLabel>
                     <Input
+                      className="w-full"
                       id="runner-manager-name"
                       name="name"
                       autoComplete="off"
@@ -269,6 +269,7 @@ export function RunnerManagerFormDialog({
                       {t('runnerManagers.fields.endpoint')}
                     </FieldLabel>
                     <Input
+                      className="w-full"
                       id="runner-manager-endpoint"
                       name="endpoint"
                       autoComplete="off"
@@ -296,6 +297,7 @@ export function RunnerManagerFormDialog({
                       {t('runnerManagers.fields.hostWorkspaceRoot')}
                     </FieldLabel>
                     <Input
+                      className="w-full"
                       id="runner-manager-host-root"
                       name="host_workspace_root"
                       autoComplete="off"
@@ -322,6 +324,7 @@ export function RunnerManagerFormDialog({
                         {t('runnerManagers.fields.existingToken')}
                       </FieldLabel>
                       <Input
+                        className="w-full"
                         id="runner-manager-token"
                         name="access_token"
                         type="password"
@@ -378,6 +381,7 @@ export function RunnerManagerFormDialog({
                       {t('runnerManagers.fields.runnerImage')}
                     </FieldLabel>
                     <Input
+                      className="w-full"
                       id="runner-manager-image"
                       name="image"
                       autoComplete="off"
@@ -436,6 +440,7 @@ export function RunnerManagerFormDialog({
                         {t(`runnerManagers.fields.${label}`)}
                       </FieldLabel>
                       <Input
+                        className="w-full"
                         id={`runner-manager-${name}`}
                         name={name}
                         type="number"
@@ -457,6 +462,7 @@ export function RunnerManagerFormDialog({
                       {t('runnerManagers.fields.memoryLimit')}
                     </FieldLabel>
                     <Input
+                      className="w-full"
                       id="runner-manager-memory"
                       name="memory_limit"
                       autoComplete="off"
@@ -477,6 +483,7 @@ export function RunnerManagerFormDialog({
                       {t('runnerManagers.fields.cpuLimit')}
                     </FieldLabel>
                     <Input
+                      className="w-full"
                       id="runner-manager-cpu"
                       name="cpu_limit"
                       autoComplete="off"

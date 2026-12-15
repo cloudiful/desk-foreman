@@ -1,7 +1,7 @@
 import { AlertCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
+import { Button } from '@cloudiful/ui/controls'
 
 interface ErrorAlertProps {
   error: string
@@ -18,7 +18,7 @@ export function ErrorAlert({ error, onRetry }: ErrorAlertProps) {
       <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
         <span>{t('shared.errorAlert.description')}</span>
         {onRetry ? (
-          <Button size="sm" variant="outline" onClick={onRetry}>
+          <Button variant="outline" onClick={onRetry}>
             {t('shared.errorAlert.retry')}
           </Button>
         ) : null}

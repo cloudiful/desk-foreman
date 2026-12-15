@@ -22,8 +22,7 @@ import {
   type TokenScope,
 } from '@/features/access/scopes'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Badge, Button, Input } from '@cloudiful/ui/controls'
 import {
   Dialog,
   DialogContent,
@@ -39,7 +38,6 @@ import {
   FieldGroup,
   FieldLabel,
 } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 
 function toNumberOrNull(value: string): number | null {
@@ -213,6 +211,7 @@ export function ApplicationFormDialog({
                       {t('applications.fields.name')}
                     </FieldLabel>
                     <Input
+                      className="w-full"
                       id="application-name"
                       name="name"
                       autoComplete="off"
@@ -240,6 +239,7 @@ export function ApplicationFormDialog({
                       {t('applications.fields.workspaceTemplate')}
                     </FieldLabel>
                     <Input
+                      className="w-full"
                       id="application-workspace-template"
                       name="workspace_template"
                       autoComplete="off"
@@ -265,6 +265,7 @@ export function ApplicationFormDialog({
                       {t('applications.fields.defaultShell')}
                     </FieldLabel>
                     <Input
+                      className="w-full"
                       id="application-default-shell"
                       name="default_shell"
                       autoComplete="off"
@@ -296,9 +297,7 @@ export function ApplicationFormDialog({
                         </FieldDescription>
                         <div className="flex flex-wrap gap-1">
                           {retainedScopes.map((scope) => (
-                            <Badge key={scope} variant="secondary">
-                              {scope}
-                            </Badge>
+                            <Badge key={scope}>{scope}</Badge>
                           ))}
                         </div>
                       </div>
@@ -326,6 +325,7 @@ export function ApplicationFormDialog({
                       {t('applications.fields.maxTimeout')}
                     </FieldLabel>
                     <Input
+                      className="w-full"
                       id="application-max-timeout"
                       name="max_timeout_ms"
                       type="number"
@@ -359,6 +359,7 @@ export function ApplicationFormDialog({
                       {t('applications.fields.maxOutput')}
                     </FieldLabel>
                     <Input
+                      className="w-full"
                       id="application-max-output"
                       name="max_output_bytes"
                       type="number"
@@ -392,6 +393,7 @@ export function ApplicationFormDialog({
                       {t('applications.fields.maxFile')}
                     </FieldLabel>
                     <Input
+                      className="w-full"
                       id="application-max-file"
                       name="max_file_bytes"
                       type="number"
@@ -425,6 +427,7 @@ export function ApplicationFormDialog({
                       {t('applications.fields.maxSessions')}
                     </FieldLabel>
                     <Input
+                      className="w-full"
                       id="application-max-sessions"
                       name="max_sessions"
                       type="number"

@@ -75,6 +75,9 @@ const zhCN = {
     pagination: '第 {page} 页，共 {totalPages} 页',
     paginationPrev: '上一页',
     paginationNext: '下一页',
+    paginationLabel: '分页',
+    paginationSize: '每页行数',
+    paginationGoTo: '转到第 {page} 页',
     sortBy: '按{column}排序',
     errorAlert: {
       description: '请求失败，请检查详情后重试。',

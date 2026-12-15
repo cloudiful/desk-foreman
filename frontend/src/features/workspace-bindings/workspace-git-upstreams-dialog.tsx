@@ -38,8 +38,7 @@ import { errorMessage } from '@/api/http'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { DataTable } from '@/components/data-table'
 import { ErrorAlert } from '@/components/error-alert'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Badge, Button } from '@cloudiful/ui/controls'
 import {
   Dialog,
   DialogContent,
@@ -281,7 +280,7 @@ export function WorkspaceGitUpstreamsDialog({
       id: 'enabled',
       header: t('workspaceBindings.upstreams.table.enabled'),
       cell: ({ row }) => (
-        <Badge variant="secondary">
+        <Badge>
           {row.original.enabled
             ? t('workspaceBindings.upstreams.state.enabled')
             : t('workspaceBindings.upstreams.state.disabled')}
@@ -355,12 +354,11 @@ export function WorkspaceGitUpstreamsDialog({
 
             <div className="flex items-center justify-end">
               <Button
-                size="sm"
                 disabled={readOnly || formSubmitting}
                 aria-label={t('workspaceBindings.upstreams.actions.add')}
                 onClick={() => resetForm()}
               >
-                <Plus aria-hidden="true" />
+                <Plus className="size-4" aria-hidden="true" />
                 {t('workspaceBindings.upstreams.actions.add')}
               </Button>
             </div>

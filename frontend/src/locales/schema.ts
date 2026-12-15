@@ -74,6 +74,9 @@ export interface MessageSchema {
     pagination: string
     paginationPrev: string
     paginationNext: string
+    paginationLabel: string
+    paginationSize: string
+    paginationGoTo: string
     sortBy: string
     errorAlert: {
       description: string

@@ -22,7 +22,7 @@ import { ErrorAlert } from '@/components/error-alert'
 import { PageHeader } from '@/components/page-header'
 import { StatCard } from '@/components/stat-card'
 import { StatusBadge } from '@/components/status-badge'
-import { Button } from '@/components/ui/button'
+import { Button } from '@cloudiful/ui/controls'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { formatRelative } from '@/utils/format'
 
@@ -65,7 +65,7 @@ export function DashboardPage() {
             aria-label={t('dashboard.refresh')}
             onClick={refresh}
           >
-            <RefreshCw aria-hidden="true" />
+            <RefreshCw className="size-4" aria-hidden="true" />
             <span className="hidden sm:inline">{t('dashboard.refresh')}</span>
           </Button>
         }
@@ -120,10 +120,7 @@ export function DashboardPage() {
                 })}
               </p>
             </div>
-            <Button
-              size="sm"
-              onClick={() => navigate('/admin/runner-managers')}
-            >
+            <Button onClick={() => navigate('/admin/runner-managers')}>
               {t('dashboard.manage')}
             </Button>
           </CardHeader>
@@ -197,7 +194,7 @@ export function DashboardPage() {
               className="w-full justify-start"
               onClick={() => navigate('/admin/users')}
             >
-              <UserPlus aria-hidden="true" />
+              <UserPlus className="size-4" aria-hidden="true" />
               {t('dashboard.createUser')}
             </Button>
             <Button
@@ -205,7 +202,7 @@ export function DashboardPage() {
               className="w-full justify-start"
               onClick={() => navigate('/admin/applications')}
             >
-              <AppWindow aria-hidden="true" />
+              <AppWindow className="size-4" aria-hidden="true" />
               {t('dashboard.createApplication')}
             </Button>
             <Button
@@ -213,7 +210,7 @@ export function DashboardPage() {
               className="w-full justify-start"
               onClick={() => navigate('/admin/runner-managers')}
             >
-              <ServerCog aria-hidden="true" />
+              <ServerCog className="size-4" aria-hidden="true" />
               {t('dashboard.registerRunnerManager')}
             </Button>
           </CardContent>

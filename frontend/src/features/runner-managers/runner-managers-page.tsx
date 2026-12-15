@@ -43,7 +43,7 @@ import { StatCard } from '@/components/stat-card'
 import { StatusBadge } from '@/components/status-badge'
 import { TablePagination } from '@/components/table-pagination'
 import { TokenReveal } from '@/components/token-reveal'
-import { Button } from '@/components/ui/button'
+import { Button, Input } from '@cloudiful/ui/controls'
 import { Card, CardContent } from '@/components/ui/card'
 import {
   Dialog,
@@ -53,7 +53,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { formatBytes, formatMilliseconds, formatRelative } from '@/utils/format'
 import { PAGE_SIZE, pageCount, pageOffset } from '@/utils/pagination'
@@ -246,12 +245,12 @@ export function RunnerManagersPage() {
           <>
             <Button
               variant="outline"
-              size="icon"
+              className="w-9 p-0"
               disabled={managersQuery.isFetching}
               aria-label={t('runnerManagers.actions.refresh')}
               onClick={() => void managersQuery.refetch()}
             >
-              <RefreshCw aria-hidden="true" />
+              <RefreshCw className="size-4" aria-hidden="true" />
             </Button>
             <Button
               aria-label={t('runnerManagers.actions.add')}
@@ -260,7 +259,7 @@ export function RunnerManagersPage() {
                 setFormTarget(null)
               }}
             >
-              <Plus aria-hidden="true" />
+              <Plus className="size-4" aria-hidden="true" />
               <span className="hidden sm:inline">
                 {t('runnerManagers.actions.add')}
               </span>
@@ -297,7 +296,7 @@ export function RunnerManagersPage() {
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t('runnerManagers.searchPlaceholder')}
             aria-label={t('runnerManagers.searchPlaceholder')}
-            className="md:max-w-xs"
+            className="w-full md:max-w-xs"
           />
         </div>
 

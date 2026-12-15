@@ -20,7 +20,7 @@ import {
 } from '@/lib/sensitive-mutation'
 import { useSession } from '@/features/auth/session-context'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
+import { Button, Input, Label } from '@cloudiful/ui/controls'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Field,
@@ -29,8 +29,6 @@ import {
   FieldGroup,
   FieldLabel,
 } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 
 interface UpstreamFormProps {
   bindingId: number
@@ -216,6 +214,7 @@ export function UpstreamForm({
                 {t('workspaceBindings.upstreams.fields.alias')}
               </FieldLabel>
               <Input
+                className="w-full"
                 id="upstream-alias"
                 name="remote_alias"
                 autoComplete="off"
@@ -254,7 +253,7 @@ export function UpstreamForm({
                 id="upstream-target-url"
                 name="target_url"
                 autoComplete="off"
-                className="font-mono"
+                className="w-full font-mono"
                 placeholder={t(
                   'workspaceBindings.upstreams.fields.targetUrlHint',
                 )}
@@ -287,6 +286,7 @@ export function UpstreamForm({
                 {t('workspaceBindings.upstreams.fields.username')}
               </FieldLabel>
               <Input
+                className="w-full"
                 id="upstream-credential-username"
                 name="credential_username"
                 autoComplete="off"
@@ -323,6 +323,7 @@ export function UpstreamForm({
                 {t('workspaceBindings.upstreams.fields.secret')}
               </FieldLabel>
               <Input
+                className="w-full"
                 id="upstream-credential-secret"
                 name="credential_secret"
                 type="password"

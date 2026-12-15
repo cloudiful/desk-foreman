@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
+import { Button, Input } from '@cloudiful/ui/controls'
 import { Card, CardContent } from '@/components/ui/card'
 import {
   Field,
@@ -13,7 +13,6 @@ import {
   FieldGroup,
   FieldLabel,
 } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
 import { errorMessage } from '@/api/http'
 import { useSession } from './session-context'
 
@@ -102,6 +101,7 @@ export function ChangePasswordPage() {
                         {t('auth.changePassword.currentPassword')}
                       </FieldLabel>
                       <Input
+                        className="w-full"
                         id="current_password"
                         name="current_password"
                         type="password"
@@ -142,6 +142,7 @@ export function ChangePasswordPage() {
                         {t('auth.changePassword.newPassword')}
                       </FieldLabel>
                       <Input
+                        className="w-full"
                         id="new_password"
                         name="new_password"
                         type="password"
@@ -189,6 +190,7 @@ export function ChangePasswordPage() {
                         {t('auth.changePassword.confirmPassword')}
                       </FieldLabel>
                       <Input
+                        className="w-full"
                         id="confirm_password"
                         name="confirm_password"
                         type="password"
@@ -223,8 +225,8 @@ export function ChangePasswordPage() {
                 }
               >
                 {([canSubmit, isSubmitting]) => (
-                  <Button type="submit" size="lg" disabled={!canSubmit}>
-                    <Check aria-hidden="true" />
+                  <Button type="submit" disabled={!canSubmit}>
+                    <Check className="size-4" aria-hidden="true" />
                     {isSubmitting
                       ? t('shared.dataTable.loading')
                       : t('auth.changePassword.changePassword')}

@@ -48,10 +48,8 @@ import { ErrorAlert } from '@/components/error-alert'
 import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
 import { TablePagination } from '@/components/table-pagination'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Badge, Button, Input } from '@cloudiful/ui/controls'
 import { Card, CardContent } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -159,8 +157,8 @@ export function UsersPage() {
     return (
       <Button
         variant="ghost"
-        size="sm"
-        className="-ml-2 h-7 gap-1 px-2"
+
+        className="-ml-2 min-h-7 gap-1 px-2"
         aria-label={t('shared.sortBy', { column: label })}
         onClick={() => changeSort(id)}
       >
@@ -372,12 +370,12 @@ export function UsersPage() {
           <>
             <Button
               variant="outline"
-              size="icon"
+              className="w-9 p-0"
               disabled={usersQuery.isFetching}
               aria-label={t('users.actions.refresh')}
               onClick={() => void usersQuery.refetch()}
             >
-              <RefreshCw aria-hidden="true" />
+              <RefreshCw className="size-4" aria-hidden="true" />
             </Button>
             <Button
               aria-label={t('users.actions.create')}
@@ -386,7 +384,7 @@ export function UsersPage() {
                 setFormTarget(null)
               }}
             >
-              <Plus aria-hidden="true" />
+              <Plus className="size-4" aria-hidden="true" />
               <span className="hidden sm:inline">
                 {t('users.actions.create')}
               </span>
@@ -397,6 +395,7 @@ export function UsersPage() {
 
       <Card>
         <FilterBar
+          className="p-4"
           label={t('users.filters.label')}
           actions={
             <>
@@ -481,7 +480,7 @@ export function UsersPage() {
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t('users.searchPlaceholder')}
             aria-label={t('users.searchPlaceholder')}
-            className="md:max-w-xs"
+            className="w-full md:max-w-xs"
           />
         </FilterBar>
 
