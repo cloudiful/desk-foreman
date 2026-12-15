@@ -39,21 +39,14 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { DataTable } from '@/components/data-table'
 import { ErrorAlert } from '@/components/error-alert'
 import { Badge, Button } from '@cloudiful/ui/controls'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Dialog } from '@cloudiful/ui/overlay'
+import { Alert } from '@cloudiful/ui/feedback'
 import { UpstreamForm } from './upstream-form'
 
 interface WorkspaceGitUpstreamsDialogProps {
   binding: WorkspaceBindingResponse
   onOpenChange: (open: boolean) => void
-  onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus']
+  onCloseAutoFocus?: ComponentProps<typeof Dialog>['onCloseAutoFocus']
 }
 
 const UpstreamActions = createContext<
@@ -314,99 +307,11 @@ export function WorkspaceGitUpstreamsDialog({
         onOpenChange={(next) => {
           if (!next) closeDialog()
         }}
-      >
-        <DialogContent
-          onCloseAutoFocus={onCloseAutoFocus}
-          className="max-h-[90vh] overflow-y-auto sm:max-w-4xl"
-        >
-          <DialogHeader>
-            <DialogTitle>
-              {t('workspaceBindings.upstreams.title', {
-                id: binding.workspace_binding_id,
-              })}
-            </DialogTitle>
-            <DialogDescription>
-              {t('workspaceBindings.upstreams.hint')}
-            </DialogDescription>
-          </DialogHeader>
 
-          <div className="min-w-0 space-y-6">
-            {readOnly ? (
-              <Alert>
-                <AlertTitle>
-                  {t('workspaceBindings.upstreams.archived.title')}
-                </AlertTitle>
-                <AlertDescription>
-                  {t('workspaceBindings.upstreams.archived.description')}
-                </AlertDescription>
-              </Alert>
-            ) : null}
-
-            {upstreamsQuery.error ? (
-              <ErrorAlert
-                error={errorMessage(
-                  upstreamsQuery.error,
-                  t('workspaceBindings.errors.loadUpstreams'),
-                )}
-                onRetry={() => void upstreamsQuery.refetch()}
-              />
-            ) : null}
-
-            <div className="flex items-center justify-end">
-              <Button
-                disabled={readOnly || formSubmitting}
-                aria-label={t('workspaceBindings.upstreams.actions.add')}
-                onClick={() => resetForm()}
-              >
-                <Plus className="size-4" aria-hidden="true" />
-                {t('workspaceBindings.upstreams.actions.add')}
-              </Button>
-            </div>
-
-            <UpstreamActions value={dropdown}>
-              <DataTable
-                wrapRow={(row, element) => (
-                  <ContextMenu>
-                    <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
-                    <ContextMenuPortal>
-                      <ContextMenuContent
-                        data-theme="dark"
-                        onClick={(event) => event.stopPropagation()}
-                        onContextMenu={(event) => event.stopPropagation()}
-                      >
-                        {commands(row, true)}
-                      </ContextMenuContent>
-                    </ContextMenuPortal>
-                  </ContextMenu>
-                )}
-                columns={columns}
-                data={rows}
-                getRowId={(row) => String(row.upstream_id)}
-                loading={upstreamsQuery.isPending}
-                emptyTitle={t('workspaceBindings.upstreams.empty.title')}
-                emptyDescription={t(
-                  'workspaceBindings.upstreams.empty.description',
-                )}
-                caption={t('workspaceBindings.upstreams.table.alias')}
-              />
-            </UpstreamActions>
-
-            {!readOnly ? (
-              <UpstreamForm
-                key={`${editing?.upstream_id ?? 'new'}-${formVersion}`}
-                bindingId={binding.workspace_binding_id}
-                upstream={editing}
-                onCancel={() => resetForm()}
-                onSubmittingChange={handleSubmittingChange}
-                onSaved={() => {
-                  resetForm(true)
-                  void invalidateList()
-                }}
-              />
-            ) : null}
-          </div>
-
-          <DialogFooter>
+        onCloseAutoFocus={onCloseAutoFocus}
+        className="w-4xl"
+        footer={
+          <>
             <Button
               type="button"
               variant="outline"
@@ -415,8 +320,84 @@ export function WorkspaceGitUpstreamsDialog({
             >
               {t('shared.confirm.cancel')}
             </Button>
-          </DialogFooter>
-        </DialogContent>
+          </>
+        }
+        closeLabel={t('shared.confirm.close')}
+        title={t('workspaceBindings.upstreams.title', {
+          id: binding.workspace_binding_id,
+        })}
+        description={t('workspaceBindings.upstreams.hint')}
+      >
+        <div className="min-w-0 space-y-6">
+          {readOnly ? (
+            <Alert title={t('workspaceBindings.upstreams.archived.title')}>
+              {t('workspaceBindings.upstreams.archived.description')}
+            </Alert>
+          ) : null}
+
+          {upstreamsQuery.error ? (
+            <ErrorAlert
+              error={errorMessage(
+                upstreamsQuery.error,
+                t('workspaceBindings.errors.loadUpstreams'),
+              )}
+              onRetry={() => void upstreamsQuery.refetch()}
+            />
+          ) : null}
+
+          <div className="flex items-center justify-end">
+            <Button
+              disabled={readOnly || formSubmitting}
+              aria-label={t('workspaceBindings.upstreams.actions.add')}
+              onClick={() => resetForm()}
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              {t('workspaceBindings.upstreams.actions.add')}
+            </Button>
+          </div>
+
+          <UpstreamActions value={dropdown}>
+            <DataTable
+              wrapRow={(row, element) => (
+                <ContextMenu>
+                  <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
+                  <ContextMenuPortal>
+                    <ContextMenuContent
+                      data-theme="dark"
+                      onClick={(event) => event.stopPropagation()}
+                      onContextMenu={(event) => event.stopPropagation()}
+                    >
+                      {commands(row, true)}
+                    </ContextMenuContent>
+                  </ContextMenuPortal>
+                </ContextMenu>
+              )}
+              columns={columns}
+              data={rows}
+              getRowId={(row) => String(row.upstream_id)}
+              loading={upstreamsQuery.isPending}
+              emptyTitle={t('workspaceBindings.upstreams.empty.title')}
+              emptyDescription={t(
+                'workspaceBindings.upstreams.empty.description',
+              )}
+              caption={t('workspaceBindings.upstreams.table.alias')}
+            />
+          </UpstreamActions>
+
+          {!readOnly ? (
+            <UpstreamForm
+              key={`${editing?.upstream_id ?? 'new'}-${formVersion}`}
+              bindingId={binding.workspace_binding_id}
+              upstream={editing}
+              onCancel={() => resetForm()}
+              onSubmittingChange={handleSubmittingChange}
+              onSaved={() => {
+                resetForm(true)
+                void invalidateList()
+              }}
+            />
+          ) : null}
+        </div>
       </Dialog>
 
       <ConfirmDialog

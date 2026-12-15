@@ -17,10 +17,9 @@ export function TablePagination({
 }: TablePaginationProps) {
   const { t } = useTranslation()
 
-  if (totalPages <= 1) return null
-
   return (
     <SharedTablePagination
+      hideSinglePageNavigation
       className="px-4 in-[[role=dialog]]:px-0"
       pageIndex={page - 1}
       pageCount={totalPages}

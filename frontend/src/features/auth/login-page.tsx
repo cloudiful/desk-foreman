@@ -1,17 +1,13 @@
+import { FormField } from '@cloudiful/ui/form'
 import { useForm } from '@tanstack/react-form'
-import { CircleAlert, Hammer, LogIn } from 'lucide-react'
+import { Hammer, LogIn } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Alert } from '@cloudiful/ui/feedback'
 import { Button, Input } from '@cloudiful/ui/controls'
 import { Card, CardContent } from '@/components/ui/card'
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from '@/components/ui/field'
+import { FieldGroup } from '@/components/ui/field'
 import { errorMessage } from '@/api/http'
 import { useSession } from './session-context'
 
@@ -85,17 +81,26 @@ export function LoginPage() {
                   }}
                 >
                   {(field) => (
-                    <Field
-                      data-invalid={Boolean(
-                        firstError(field.state.meta.errors),
-                      )}
+                    <FormField
+                      htmlFor="login_name"
+                      label={t('auth.login.loginName')}
+                      error={
+                        firstError(field.state.meta.errors) && (
+                          <span role="alert">
+                            {firstError(field.state.meta.errors)}
+                          </span>
+                        )
+                      }
+                      errorId="login_name-error"
                     >
-                      <FieldLabel htmlFor="login_name">
-                        {t('auth.login.loginName')}
-                      </FieldLabel>
                       <Input
                         className="w-full"
                         id="login_name"
+                        aria-describedby={
+                          firstError(field.state.meta.errors)
+                            ? 'login_name-error'
+                            : undefined
+                        }
                         name="login_name"
                         autoComplete="username"
                         placeholder={t('auth.login.loginNamePlaceholder')}
@@ -108,10 +113,7 @@ export function LoginPage() {
                         }
                         onBlur={field.handleBlur}
                       />
-                      <FieldError>
-                        {firstError(field.state.meta.errors)}
-                      </FieldError>
-                    </Field>
+                    </FormField>
                   )}
                 </form.Field>
 
@@ -123,17 +125,26 @@ export function LoginPage() {
                   }}
                 >
                   {(field) => (
-                    <Field
-                      data-invalid={Boolean(
-                        firstError(field.state.meta.errors),
-                      )}
+                    <FormField
+                      htmlFor="password"
+                      label={t('auth.login.password')}
+                      error={
+                        firstError(field.state.meta.errors) && (
+                          <span role="alert">
+                            {firstError(field.state.meta.errors)}
+                          </span>
+                        )
+                      }
+                      errorId="password-error"
                     >
-                      <FieldLabel htmlFor="password">
-                        {t('auth.login.password')}
-                      </FieldLabel>
                       <Input
                         className="w-full"
                         id="password"
+                        aria-describedby={
+                          firstError(field.state.meta.errors)
+                            ? 'password-error'
+                            : undefined
+                        }
                         name="password"
                         type="password"
                         autoComplete="current-password"
@@ -147,18 +158,14 @@ export function LoginPage() {
                         }
                         onBlur={field.handleBlur}
                       />
-                      <FieldError>
-                        {firstError(field.state.meta.errors)}
-                      </FieldError>
-                    </Field>
+                    </FormField>
                   )}
                 </form.Field>
               </FieldGroup>
 
               {serverError ? (
-                <Alert variant="destructive">
-                  <CircleAlert aria-hidden="true" />
-                  <AlertDescription>{serverError}</AlertDescription>
+                <Alert density="compact" tone="danger">
+                  {serverError}
                 </Alert>
               ) : null}
 

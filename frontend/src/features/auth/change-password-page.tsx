@@ -1,18 +1,13 @@
+import { FormField } from '@cloudiful/ui/form'
 import { useForm } from '@tanstack/react-form'
-import { Check, CircleAlert, KeyRound } from 'lucide-react'
+import { Check, KeyRound } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Alert } from '@cloudiful/ui/feedback'
 import { Button, Input } from '@cloudiful/ui/controls'
 import { Card, CardContent } from '@/components/ui/card'
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from '@/components/ui/field'
+import { FieldGroup } from '@/components/ui/field'
 import { errorMessage } from '@/api/http'
 import { useSession } from './session-context'
 
@@ -92,17 +87,26 @@ export function ChangePasswordPage() {
                   }}
                 >
                   {(field) => (
-                    <Field
-                      data-invalid={Boolean(
-                        firstError(field.state.meta.errors),
-                      )}
+                    <FormField
+                      htmlFor="current_password"
+                      label={t('auth.changePassword.currentPassword')}
+                      error={
+                        firstError(field.state.meta.errors) && (
+                          <span role="alert">
+                            {firstError(field.state.meta.errors)}
+                          </span>
+                        )
+                      }
+                      errorId="current_password-error"
                     >
-                      <FieldLabel htmlFor="current_password">
-                        {t('auth.changePassword.currentPassword')}
-                      </FieldLabel>
                       <Input
                         className="w-full"
                         id="current_password"
+                        aria-describedby={
+                          firstError(field.state.meta.errors)
+                            ? 'current_password-error'
+                            : undefined
+                        }
                         name="current_password"
                         type="password"
                         autoComplete="current-password"
@@ -116,10 +120,7 @@ export function ChangePasswordPage() {
                         }
                         onBlur={field.handleBlur}
                       />
-                      <FieldError>
-                        {firstError(field.state.meta.errors)}
-                      </FieldError>
-                    </Field>
+                    </FormField>
                   )}
                 </form.Field>
 
@@ -133,17 +134,28 @@ export function ChangePasswordPage() {
                   }}
                 >
                   {(field) => (
-                    <Field
-                      data-invalid={Boolean(
-                        firstError(field.state.meta.errors),
-                      )}
+                    <FormField
+                      htmlFor="new_password"
+                      label={t('auth.changePassword.newPassword')}
+                      hint={t('auth.changePassword.newPasswordHint')}
+                      hintId="new_password-hint"
+                      error={
+                        firstError(field.state.meta.errors) && (
+                          <span role="alert">
+                            {firstError(field.state.meta.errors)}
+                          </span>
+                        )
+                      }
+                      errorId="new_password-error"
                     >
-                      <FieldLabel htmlFor="new_password">
-                        {t('auth.changePassword.newPassword')}
-                      </FieldLabel>
                       <Input
                         className="w-full"
                         id="new_password"
+                        aria-describedby={
+                          firstError(field.state.meta.errors)
+                            ? 'new_password-hint new_password-error'
+                            : 'new_password-hint'
+                        }
                         name="new_password"
                         type="password"
                         autoComplete="new-password"
@@ -156,13 +168,7 @@ export function ChangePasswordPage() {
                         }
                         onBlur={field.handleBlur}
                       />
-                      <FieldDescription>
-                        {t('auth.changePassword.newPasswordHint')}
-                      </FieldDescription>
-                      <FieldError>
-                        {firstError(field.state.meta.errors)}
-                      </FieldError>
-                    </Field>
+                    </FormField>
                   )}
                 </form.Field>
 
@@ -181,17 +187,26 @@ export function ChangePasswordPage() {
                   }}
                 >
                   {(field) => (
-                    <Field
-                      data-invalid={Boolean(
-                        firstError(field.state.meta.errors),
-                      )}
+                    <FormField
+                      htmlFor="confirm_password"
+                      label={t('auth.changePassword.confirmPassword')}
+                      error={
+                        firstError(field.state.meta.errors) && (
+                          <span role="alert">
+                            {firstError(field.state.meta.errors)}
+                          </span>
+                        )
+                      }
+                      errorId="confirm_password-error"
                     >
-                      <FieldLabel htmlFor="confirm_password">
-                        {t('auth.changePassword.confirmPassword')}
-                      </FieldLabel>
                       <Input
                         className="w-full"
                         id="confirm_password"
+                        aria-describedby={
+                          firstError(field.state.meta.errors)
+                            ? 'confirm_password-error'
+                            : undefined
+                        }
                         name="confirm_password"
                         type="password"
                         autoComplete="new-password"
@@ -204,18 +219,14 @@ export function ChangePasswordPage() {
                         }
                         onBlur={field.handleBlur}
                       />
-                      <FieldError>
-                        {firstError(field.state.meta.errors)}
-                      </FieldError>
-                    </Field>
+                    </FormField>
                   )}
                 </form.Field>
               </FieldGroup>
 
               {serverError ? (
-                <Alert variant="destructive">
-                  <CircleAlert aria-hidden="true" />
-                  <AlertDescription>{serverError}</AlertDescription>
+                <Alert density="compact" tone="danger">
+                  {serverError}
                 </Alert>
               ) : null}
 

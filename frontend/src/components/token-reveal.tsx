@@ -1,8 +1,7 @@
-import { Copy, X } from 'lucide-react'
-import { useState } from 'react'
+import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Alert, CopyButton } from '@cloudiful/ui/feedback'
 import { Button } from '@cloudiful/ui/controls'
 
 interface TokenRevealProps {
@@ -12,44 +11,33 @@ interface TokenRevealProps {
 
 export function TokenReveal({ token, onDismiss }: TokenRevealProps) {
   const { t } = useTranslation()
-  const [copied, setCopied] = useState(false)
-
+  const labels = {
+    idle: t('shared.token.copyAriaLabel'),
+    copied: t('shared.token.copied'),
+    failed: t('shared.notifications.copyFailed'),
+  }
   async function copyToken(): Promise<void> {
     try {
       await navigator.clipboard.writeText(token)
-      setCopied(true)
-      toast.success(t('shared.token.copied'))
-    } catch {
-      toast.error(t('shared.notifications.copyFailed'))
+      toast.success(labels.copied)
+    } catch (error) {
+      toast.error(labels.failed)
+      throw error
     }
   }
-
-  function dismiss(): void {
-    setCopied(false)
-    onDismiss()
-  }
-
   return (
-    <Alert>
-      <AlertTitle>{t('shared.token.copyTitle')}</AlertTitle>
-      <AlertDescription className="space-y-3">
-        <p>{t('shared.token.copyDescription')}</p>
-        <code className="block overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-xs break-all">
-          {token}
-        </code>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" onClick={() => void copyToken()}>
-            <Copy className="size-4" aria-hidden="true" />
-            {copied
-              ? t('shared.token.copied')
-              : t('shared.token.copyAriaLabel')}
-          </Button>
-          <Button type="button" variant="outline" onClick={dismiss}>
-            <X className="size-4" aria-hidden="true" />
-            {t('shared.confirm.cancel')}
-          </Button>
-        </div>
-      </AlertDescription>
+    <Alert title={t('shared.token.copyTitle')}>
+      <p>{t('shared.token.copyDescription')}</p>
+      <code className="block overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-xs break-all">
+        {token}
+      </code>
+      <div className="flex flex-wrap gap-2">
+        <CopyButton key={token} labels={labels} onCopy={copyToken} />
+        <Button type="button" variant="outline" onClick={onDismiss}>
+          <X className="size-4" aria-hidden="true" />
+          {t('shared.confirm.cancel')}
+        </Button>
+      </div>
     </Alert>
   )
 }

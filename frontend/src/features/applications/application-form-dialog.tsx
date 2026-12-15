@@ -1,6 +1,6 @@
+import { FormField } from '@cloudiful/ui/form'
 import { useForm } from '@tanstack/react-form'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CircleAlert } from 'lucide-react'
 import { useState, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -21,20 +21,12 @@ import {
   unknownScopes,
   type TokenScope,
 } from '@/features/access/scopes'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Alert } from '@cloudiful/ui/feedback'
 import { Badge, Button, Input } from '@cloudiful/ui/controls'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { Dialog } from '@cloudiful/ui/overlay'
 import {
   Field,
   FieldDescription,
-  FieldError,
   FieldGroup,
   FieldLabel,
 } from '@/components/ui/field'
@@ -49,7 +41,7 @@ function toNumberOrNull(value: string): number | null {
 interface ApplicationFormDialogProps {
   application: ApplicationResponse | null
   onOpenChange: (open: boolean) => void
-  onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus']
+  onCloseAutoFocus?: ComponentProps<typeof Dialog>['onCloseAutoFocus']
 }
 
 export function ApplicationFormDialog({
@@ -157,352 +149,11 @@ export function ApplicationFormDialog({
       onOpenChange={(next) => {
         if (!form.state.isSubmitting) onOpenChange(next)
       }}
-    >
-      <DialogContent
-        onCloseAutoFocus={onCloseAutoFocus}
-        className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
-      >
-        <DialogHeader>
-          <DialogTitle>
-            {isEdit
-              ? t('applications.drawer.editTitle')
-              : t('applications.drawer.createTitle')}
-          </DialogTitle>
-          <DialogDescription>
-            {isEdit
-              ? t('applications.drawer.editDescription')
-              : t('applications.drawer.createDescription')}
-          </DialogDescription>
-        </DialogHeader>
 
-        <form
-          id="application-form"
-          className="space-y-6"
-          onSubmit={(event) => {
-            event.preventDefault()
-            event.stopPropagation()
-            void form.handleSubmit()
-          }}
-        >
-          <div className="space-y-4">
-            <div className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              {t('applications.sections.general')}
-            </div>
-
-            <FieldGroup>
-              <form.Field
-                name="name"
-                validators={{
-                  onBlur: ({ value }) =>
-                    value.trim()
-                      ? undefined
-                      : t('applications.validation.nameRequired'),
-                  onSubmit: ({ value }) =>
-                    value.trim()
-                      ? undefined
-                      : t('applications.validation.nameRequired'),
-                }}
-              >
-                {(field) => (
-                  <Field
-                    data-invalid={Boolean(firstError(field.state.meta.errors))}
-                  >
-                    <FieldLabel htmlFor="application-name">
-                      {t('applications.fields.name')}
-                    </FieldLabel>
-                    <Input
-                      className="w-full"
-                      id="application-name"
-                      name="name"
-                      autoComplete="off"
-                      placeholder={t('applications.placeholders.name')}
-                      value={field.state.value}
-                      aria-invalid={
-                        firstError(field.state.meta.errors) ? true : undefined
-                      }
-                      onChange={(event) =>
-                        field.handleChange(event.target.value)
-                      }
-                      onBlur={field.handleBlur}
-                    />
-                    <FieldError>
-                      {firstError(field.state.meta.errors)}
-                    </FieldError>
-                  </Field>
-                )}
-              </form.Field>
-
-              <form.Field name="workspace_template">
-                {(field) => (
-                  <Field>
-                    <FieldLabel htmlFor="application-workspace-template">
-                      {t('applications.fields.workspaceTemplate')}
-                    </FieldLabel>
-                    <Input
-                      className="w-full"
-                      id="application-workspace-template"
-                      name="workspace_template"
-                      autoComplete="off"
-                      placeholder={t(
-                        'applications.placeholders.workspaceTemplate',
-                      )}
-                      value={field.state.value}
-                      onChange={(event) =>
-                        field.handleChange(event.target.value)
-                      }
-                    />
-                    <FieldDescription>
-                      {t('applications.hints.workspaceTemplate')}
-                    </FieldDescription>
-                  </Field>
-                )}
-              </form.Field>
-
-              <form.Field name="default_shell">
-                {(field) => (
-                  <Field>
-                    <FieldLabel htmlFor="application-default-shell">
-                      {t('applications.fields.defaultShell')}
-                    </FieldLabel>
-                    <Input
-                      className="w-full"
-                      id="application-default-shell"
-                      name="default_shell"
-                      autoComplete="off"
-                      placeholder={t('applications.placeholders.defaultShell')}
-                      value={field.state.value}
-                      onChange={(event) =>
-                        field.handleChange(event.target.value)
-                      }
-                    />
-                  </Field>
-                )}
-              </form.Field>
-
-              <form.Field name="scopes">
-                {(field) => (
-                  <Field>
-                    <FieldLabel>{t('shared.token.scopes')}</FieldLabel>
-                    <ScopeCheckboxGroup
-                      idPrefix="application-scope"
-                      value={field.state.value}
-                      onChange={field.handleChange}
-                    />
-                    {retainedScopes.length ? (
-                      <div className="space-y-1">
-                        <FieldDescription>
-                          {t('applications.retainedScopes', {
-                            scopes: retainedScopes.join(', '),
-                          })}
-                        </FieldDescription>
-                        <div className="flex flex-wrap gap-1">
-                          {retainedScopes.map((scope) => (
-                            <Badge key={scope}>{scope}</Badge>
-                          ))}
-                        </div>
-                      </div>
-                    ) : null}
-                  </Field>
-                )}
-              </form.Field>
-            </FieldGroup>
-          </div>
-
-          <div className="space-y-4">
-            <div className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              {t('applications.sections.resourceLimits')}
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <form.Field
-                name="max_timeout_ms"
-                validators={{ onSubmit: ({ value }) => validateLimit(value) }}
-              >
-                {(field) => (
-                  <Field
-                    data-invalid={Boolean(firstError(field.state.meta.errors))}
-                  >
-                    <FieldLabel htmlFor="application-max-timeout">
-                      {t('applications.fields.maxTimeout')}
-                    </FieldLabel>
-                    <Input
-                      className="w-full"
-                      id="application-max-timeout"
-                      name="max_timeout_ms"
-                      type="number"
-                      min="0"
-                      placeholder={t('applications.placeholders.unlimited')}
-                      value={field.state.value}
-                      aria-invalid={
-                        firstError(field.state.meta.errors) ? true : undefined
-                      }
-                      onChange={(event) =>
-                        field.handleChange(event.target.value)
-                      }
-                      onBlur={field.handleBlur}
-                    />
-                    <FieldError>
-                      {firstError(field.state.meta.errors)}
-                    </FieldError>
-                  </Field>
-                )}
-              </form.Field>
-
-              <form.Field
-                name="max_output_bytes"
-                validators={{ onSubmit: ({ value }) => validateLimit(value) }}
-              >
-                {(field) => (
-                  <Field
-                    data-invalid={Boolean(firstError(field.state.meta.errors))}
-                  >
-                    <FieldLabel htmlFor="application-max-output">
-                      {t('applications.fields.maxOutput')}
-                    </FieldLabel>
-                    <Input
-                      className="w-full"
-                      id="application-max-output"
-                      name="max_output_bytes"
-                      type="number"
-                      min="0"
-                      placeholder={t('applications.placeholders.unlimited')}
-                      value={field.state.value}
-                      aria-invalid={
-                        firstError(field.state.meta.errors) ? true : undefined
-                      }
-                      onChange={(event) =>
-                        field.handleChange(event.target.value)
-                      }
-                      onBlur={field.handleBlur}
-                    />
-                    <FieldError>
-                      {firstError(field.state.meta.errors)}
-                    </FieldError>
-                  </Field>
-                )}
-              </form.Field>
-
-              <form.Field
-                name="max_file_bytes"
-                validators={{ onSubmit: ({ value }) => validateLimit(value) }}
-              >
-                {(field) => (
-                  <Field
-                    data-invalid={Boolean(firstError(field.state.meta.errors))}
-                  >
-                    <FieldLabel htmlFor="application-max-file">
-                      {t('applications.fields.maxFile')}
-                    </FieldLabel>
-                    <Input
-                      className="w-full"
-                      id="application-max-file"
-                      name="max_file_bytes"
-                      type="number"
-                      min="0"
-                      placeholder={t('applications.placeholders.unlimited')}
-                      value={field.state.value}
-                      aria-invalid={
-                        firstError(field.state.meta.errors) ? true : undefined
-                      }
-                      onChange={(event) =>
-                        field.handleChange(event.target.value)
-                      }
-                      onBlur={field.handleBlur}
-                    />
-                    <FieldError>
-                      {firstError(field.state.meta.errors)}
-                    </FieldError>
-                  </Field>
-                )}
-              </form.Field>
-
-              <form.Field
-                name="max_sessions"
-                validators={{ onSubmit: ({ value }) => validateLimit(value) }}
-              >
-                {(field) => (
-                  <Field
-                    data-invalid={Boolean(firstError(field.state.meta.errors))}
-                  >
-                    <FieldLabel htmlFor="application-max-sessions">
-                      {t('applications.fields.maxSessions')}
-                    </FieldLabel>
-                    <Input
-                      className="w-full"
-                      id="application-max-sessions"
-                      name="max_sessions"
-                      type="number"
-                      min="0"
-                      placeholder={t('applications.placeholders.unlimited')}
-                      value={field.state.value}
-                      aria-invalid={
-                        firstError(field.state.meta.errors) ? true : undefined
-                      }
-                      onChange={(event) =>
-                        field.handleChange(event.target.value)
-                      }
-                      onBlur={field.handleBlur}
-                    />
-                    <FieldError>
-                      {firstError(field.state.meta.errors)}
-                    </FieldError>
-                  </Field>
-                )}
-              </form.Field>
-            </div>
-
-            <div className="space-y-3 rounded-lg border p-4">
-              <form.Field name="network_enabled">
-                {(field) => (
-                  <div className="flex items-center justify-between gap-4">
-                    <div>
-                      <div className="text-sm font-medium">
-                        {t('applications.fields.networkAccess')}
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {t('applications.hints.networkAccess')}
-                      </div>
-                    </div>
-                    <Switch
-                      checked={field.state.value}
-                      aria-label={t('applications.fields.networkAccess')}
-                      onCheckedChange={field.handleChange}
-                    />
-                  </div>
-                )}
-              </form.Field>
-              {isEdit ? (
-                <form.Field name="is_active">
-                  {(field) => (
-                    <div className="flex items-center justify-between gap-4">
-                      <div>
-                        <div className="text-sm font-medium">
-                          {t('applications.fields.active')}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {t('applications.hints.active')}
-                        </div>
-                      </div>
-                      <Switch
-                        checked={field.state.value}
-                        aria-label={t('applications.fields.active')}
-                        onCheckedChange={field.handleChange}
-                      />
-                    </div>
-                  )}
-                </form.Field>
-              ) : null}
-            </div>
-          </div>
-
-          {serverError ? (
-            <Alert variant="destructive">
-              <CircleAlert aria-hidden="true" />
-              <AlertDescription>{serverError}</AlertDescription>
-            </Alert>
-          ) : null}
-        </form>
-
-        <DialogFooter>
+      onCloseAutoFocus={onCloseAutoFocus}
+      className="w-2xl"
+      footer={
+        <>
           <Button
             type="button"
             variant="outline"
@@ -526,8 +177,371 @@ export function ApplicationFormDialog({
               </Button>
             )}
           </form.Subscribe>
-        </DialogFooter>
-      </DialogContent>
+        </>
+      }
+      closeLabel={t('shared.confirm.close')}
+      title={
+        isEdit
+          ? t('applications.drawer.editTitle')
+          : t('applications.drawer.createTitle')
+      }
+      description={
+        isEdit
+          ? t('applications.drawer.editDescription')
+          : t('applications.drawer.createDescription')
+      }
+    >
+      <form
+        id="application-form"
+        className="space-y-6"
+        onSubmit={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          void form.handleSubmit()
+        }}
+      >
+        <div className="space-y-4">
+          <div className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            {t('applications.sections.general')}
+          </div>
+
+          <FieldGroup>
+            <form.Field
+              name="name"
+              validators={{
+                onBlur: ({ value }) =>
+                  value.trim()
+                    ? undefined
+                    : t('applications.validation.nameRequired'),
+                onSubmit: ({ value }) =>
+                  value.trim()
+                    ? undefined
+                    : t('applications.validation.nameRequired'),
+              }}
+            >
+              {(field) => (
+                <FormField
+                  htmlFor="application-name"
+                  label={t('applications.fields.name')}
+                  error={
+                    firstError(field.state.meta.errors) && (
+                      <span role="alert">
+                        {firstError(field.state.meta.errors)}
+                      </span>
+                    )
+                  }
+                  errorId="application-name-error"
+                >
+                  <Input
+                    className="w-full"
+                    id="application-name"
+                    aria-describedby={
+                      firstError(field.state.meta.errors)
+                        ? 'application-name-error'
+                        : undefined
+                    }
+                    name="name"
+                    autoComplete="off"
+                    placeholder={t('applications.placeholders.name')}
+                    value={field.state.value}
+                    aria-invalid={
+                      firstError(field.state.meta.errors) ? true : undefined
+                    }
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    onBlur={field.handleBlur}
+                  />
+                </FormField>
+              )}
+            </form.Field>
+
+            <form.Field name="workspace_template">
+              {(field) => (
+                <FormField
+                  htmlFor="application-workspace-template"
+                  label={t('applications.fields.workspaceTemplate')}
+                  hint={t('applications.hints.workspaceTemplate')}
+                  hintId="application-workspace-template-hint"
+                >
+                  <Input
+                    className="w-full"
+                    id="application-workspace-template"
+                    aria-describedby="application-workspace-template-hint"
+                    name="workspace_template"
+                    autoComplete="off"
+                    placeholder={t(
+                      'applications.placeholders.workspaceTemplate',
+                    )}
+                    value={field.state.value}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                  />
+                </FormField>
+              )}
+            </form.Field>
+
+            <form.Field name="default_shell">
+              {(field) => (
+                <FormField
+                  htmlFor="application-default-shell"
+                  label={t('applications.fields.defaultShell')}
+                >
+                  <Input
+                    className="w-full"
+                    id="application-default-shell"
+                    name="default_shell"
+                    autoComplete="off"
+                    placeholder={t('applications.placeholders.defaultShell')}
+                    value={field.state.value}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                  />
+                </FormField>
+              )}
+            </form.Field>
+
+            <form.Field name="scopes">
+              {(field) => (
+                <Field>
+                  <FieldLabel>{t('shared.token.scopes')}</FieldLabel>
+                  <ScopeCheckboxGroup
+                    idPrefix="application-scope"
+                    value={field.state.value}
+                    onChange={field.handleChange}
+                  />
+                  {retainedScopes.length ? (
+                    <div className="space-y-1">
+                      <FieldDescription>
+                        {t('applications.retainedScopes', {
+                          scopes: retainedScopes.join(', '),
+                        })}
+                      </FieldDescription>
+                      <div className="flex flex-wrap gap-1">
+                        {retainedScopes.map((scope) => (
+                          <Badge key={scope}>{scope}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                </Field>
+              )}
+            </form.Field>
+          </FieldGroup>
+        </div>
+
+        <div className="space-y-4">
+          <div className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            {t('applications.sections.resourceLimits')}
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <form.Field
+              name="max_timeout_ms"
+              validators={{ onSubmit: ({ value }) => validateLimit(value) }}
+            >
+              {(field) => (
+                <FormField
+                  htmlFor="application-max-timeout"
+                  label={t('applications.fields.maxTimeout')}
+                  error={
+                    firstError(field.state.meta.errors) && (
+                      <span role="alert">
+                        {firstError(field.state.meta.errors)}
+                      </span>
+                    )
+                  }
+                  errorId="application-max-timeout-error"
+                >
+                  <Input
+                    className="w-full"
+                    id="application-max-timeout"
+                    aria-describedby={
+                      firstError(field.state.meta.errors)
+                        ? 'application-max-timeout-error'
+                        : undefined
+                    }
+                    name="max_timeout_ms"
+                    type="number"
+                    min="0"
+                    placeholder={t('applications.placeholders.unlimited')}
+                    value={field.state.value}
+                    aria-invalid={
+                      firstError(field.state.meta.errors) ? true : undefined
+                    }
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    onBlur={field.handleBlur}
+                  />
+                </FormField>
+              )}
+            </form.Field>
+
+            <form.Field
+              name="max_output_bytes"
+              validators={{ onSubmit: ({ value }) => validateLimit(value) }}
+            >
+              {(field) => (
+                <FormField
+                  htmlFor="application-max-output"
+                  label={t('applications.fields.maxOutput')}
+                  error={
+                    firstError(field.state.meta.errors) && (
+                      <span role="alert">
+                        {firstError(field.state.meta.errors)}
+                      </span>
+                    )
+                  }
+                  errorId="application-max-output-error"
+                >
+                  <Input
+                    className="w-full"
+                    id="application-max-output"
+                    aria-describedby={
+                      firstError(field.state.meta.errors)
+                        ? 'application-max-output-error'
+                        : undefined
+                    }
+                    name="max_output_bytes"
+                    type="number"
+                    min="0"
+                    placeholder={t('applications.placeholders.unlimited')}
+                    value={field.state.value}
+                    aria-invalid={
+                      firstError(field.state.meta.errors) ? true : undefined
+                    }
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    onBlur={field.handleBlur}
+                  />
+                </FormField>
+              )}
+            </form.Field>
+
+            <form.Field
+              name="max_file_bytes"
+              validators={{ onSubmit: ({ value }) => validateLimit(value) }}
+            >
+              {(field) => (
+                <FormField
+                  htmlFor="application-max-file"
+                  label={t('applications.fields.maxFile')}
+                  error={
+                    firstError(field.state.meta.errors) && (
+                      <span role="alert">
+                        {firstError(field.state.meta.errors)}
+                      </span>
+                    )
+                  }
+                  errorId="application-max-file-error"
+                >
+                  <Input
+                    className="w-full"
+                    id="application-max-file"
+                    aria-describedby={
+                      firstError(field.state.meta.errors)
+                        ? 'application-max-file-error'
+                        : undefined
+                    }
+                    name="max_file_bytes"
+                    type="number"
+                    min="0"
+                    placeholder={t('applications.placeholders.unlimited')}
+                    value={field.state.value}
+                    aria-invalid={
+                      firstError(field.state.meta.errors) ? true : undefined
+                    }
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    onBlur={field.handleBlur}
+                  />
+                </FormField>
+              )}
+            </form.Field>
+
+            <form.Field
+              name="max_sessions"
+              validators={{ onSubmit: ({ value }) => validateLimit(value) }}
+            >
+              {(field) => (
+                <FormField
+                  htmlFor="application-max-sessions"
+                  label={t('applications.fields.maxSessions')}
+                  error={
+                    firstError(field.state.meta.errors) && (
+                      <span role="alert">
+                        {firstError(field.state.meta.errors)}
+                      </span>
+                    )
+                  }
+                  errorId="application-max-sessions-error"
+                >
+                  <Input
+                    className="w-full"
+                    id="application-max-sessions"
+                    aria-describedby={
+                      firstError(field.state.meta.errors)
+                        ? 'application-max-sessions-error'
+                        : undefined
+                    }
+                    name="max_sessions"
+                    type="number"
+                    min="0"
+                    placeholder={t('applications.placeholders.unlimited')}
+                    value={field.state.value}
+                    aria-invalid={
+                      firstError(field.state.meta.errors) ? true : undefined
+                    }
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    onBlur={field.handleBlur}
+                  />
+                </FormField>
+              )}
+            </form.Field>
+          </div>
+
+          <div className="space-y-3 rounded-lg border p-4">
+            <form.Field name="network_enabled">
+              {(field) => (
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <div className="text-sm font-medium">
+                      {t('applications.fields.networkAccess')}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {t('applications.hints.networkAccess')}
+                    </div>
+                  </div>
+                  <Switch
+                    checked={field.state.value}
+                    aria-label={t('applications.fields.networkAccess')}
+                    onCheckedChange={field.handleChange}
+                  />
+                </div>
+              )}
+            </form.Field>
+            {isEdit ? (
+              <form.Field name="is_active">
+                {(field) => (
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <div className="text-sm font-medium">
+                        {t('applications.fields.active')}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {t('applications.hints.active')}
+                      </div>
+                    </div>
+                    <Switch
+                      checked={field.state.value}
+                      aria-label={t('applications.fields.active')}
+                      onCheckedChange={field.handleChange}
+                    />
+                  </div>
+                )}
+              </form.Field>
+            ) : null}
+          </div>
+        </div>
+
+        {serverError ? (
+          <Alert density="compact" tone="danger">
+            {serverError}
+          </Alert>
+        ) : null}
+      </form>
     </Dialog>
   )
 }

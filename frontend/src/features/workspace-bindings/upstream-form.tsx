@@ -1,6 +1,6 @@
+import { FormField } from '@cloudiful/ui/form'
 import { useForm } from '@tanstack/react-form'
 import { useQueryClient } from '@tanstack/react-query'
-import { CircleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -19,16 +19,10 @@ import {
   useSensitiveMutation,
 } from '@/lib/sensitive-mutation'
 import { useSession } from '@/features/auth/session-context'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Alert } from '@cloudiful/ui/feedback'
 import { Button, Input, Label } from '@cloudiful/ui/controls'
 import { Checkbox } from '@/components/ui/checkbox'
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from '@/components/ui/field'
+import { FieldGroup } from '@/components/ui/field'
 
 interface UpstreamFormProps {
   bindingId: number
@@ -209,13 +203,26 @@ export function UpstreamForm({
           }}
         >
           {(field) => (
-            <Field data-invalid={Boolean(firstError(field.state.meta.errors))}>
-              <FieldLabel htmlFor="upstream-alias">
-                {t('workspaceBindings.upstreams.fields.alias')}
-              </FieldLabel>
+            <FormField
+              htmlFor="upstream-alias"
+              label={t('workspaceBindings.upstreams.fields.alias')}
+              error={
+                firstError(field.state.meta.errors) && (
+                  <span role="alert">
+                    {firstError(field.state.meta.errors)}
+                  </span>
+                )
+              }
+              errorId="upstream-alias-error"
+            >
               <Input
                 className="w-full"
                 id="upstream-alias"
+                aria-describedby={
+                  firstError(field.state.meta.errors)
+                    ? 'upstream-alias-error'
+                    : undefined
+                }
                 name="remote_alias"
                 autoComplete="off"
                 placeholder={t('workspaceBindings.upstreams.fields.aliasHint')}
@@ -226,8 +233,7 @@ export function UpstreamForm({
                 onChange={(event) => field.handleChange(event.target.value)}
                 onBlur={field.handleBlur}
               />
-              <FieldError>{firstError(field.state.meta.errors)}</FieldError>
-            </Field>
+            </FormField>
           )}
         </form.Field>
 
@@ -245,12 +251,25 @@ export function UpstreamForm({
           }}
         >
           {(field) => (
-            <Field data-invalid={Boolean(firstError(field.state.meta.errors))}>
-              <FieldLabel htmlFor="upstream-target-url">
-                {t('workspaceBindings.upstreams.fields.targetUrl')}
-              </FieldLabel>
+            <FormField
+              htmlFor="upstream-target-url"
+              label={t('workspaceBindings.upstreams.fields.targetUrl')}
+              error={
+                firstError(field.state.meta.errors) && (
+                  <span role="alert">
+                    {firstError(field.state.meta.errors)}
+                  </span>
+                )
+              }
+              errorId="upstream-target-url-error"
+            >
               <Input
                 id="upstream-target-url"
+                aria-describedby={
+                  firstError(field.state.meta.errors)
+                    ? 'upstream-target-url-error'
+                    : undefined
+                }
                 name="target_url"
                 autoComplete="off"
                 className="w-full font-mono"
@@ -264,8 +283,7 @@ export function UpstreamForm({
                 onChange={(event) => field.handleChange(event.target.value)}
                 onBlur={field.handleBlur}
               />
-              <FieldError>{firstError(field.state.meta.errors)}</FieldError>
-            </Field>
+            </FormField>
           )}
         </form.Field>
 
@@ -281,13 +299,28 @@ export function UpstreamForm({
           }}
         >
           {(field) => (
-            <Field data-invalid={Boolean(firstError(field.state.meta.errors))}>
-              <FieldLabel htmlFor="upstream-credential-username">
-                {t('workspaceBindings.upstreams.fields.username')}
-              </FieldLabel>
+            <FormField
+              htmlFor="upstream-credential-username"
+              label={t('workspaceBindings.upstreams.fields.username')}
+              hint={t('workspaceBindings.upstreams.fields.credentialHint')}
+              hintId="upstream-credential-username-hint"
+              error={
+                firstError(field.state.meta.errors) && (
+                  <span role="alert">
+                    {firstError(field.state.meta.errors)}
+                  </span>
+                )
+              }
+              errorId="upstream-credential-username-error"
+            >
               <Input
                 className="w-full"
                 id="upstream-credential-username"
+                aria-describedby={
+                  firstError(field.state.meta.errors)
+                    ? 'upstream-credential-username-hint upstream-credential-username-error'
+                    : 'upstream-credential-username-hint'
+                }
                 name="credential_username"
                 autoComplete="off"
                 disabled={form.state.values.clear_credential}
@@ -298,11 +331,7 @@ export function UpstreamForm({
                 onChange={(event) => field.handleChange(event.target.value)}
                 onBlur={field.handleBlur}
               />
-              <FieldDescription>
-                {t('workspaceBindings.upstreams.fields.credentialHint')}
-              </FieldDescription>
-              <FieldError>{firstError(field.state.meta.errors)}</FieldError>
-            </Field>
+            </FormField>
           )}
         </form.Field>
 
@@ -318,13 +347,26 @@ export function UpstreamForm({
           }}
         >
           {(field) => (
-            <Field data-invalid={Boolean(firstError(field.state.meta.errors))}>
-              <FieldLabel htmlFor="upstream-credential-secret">
-                {t('workspaceBindings.upstreams.fields.secret')}
-              </FieldLabel>
+            <FormField
+              htmlFor="upstream-credential-secret"
+              label={t('workspaceBindings.upstreams.fields.secret')}
+              error={
+                firstError(field.state.meta.errors) && (
+                  <span role="alert">
+                    {firstError(field.state.meta.errors)}
+                  </span>
+                )
+              }
+              errorId="upstream-credential-secret-error"
+            >
               <Input
                 className="w-full"
                 id="upstream-credential-secret"
+                aria-describedby={
+                  firstError(field.state.meta.errors)
+                    ? 'upstream-credential-secret-error'
+                    : undefined
+                }
                 name="credential_secret"
                 type="password"
                 autoComplete="new-password"
@@ -337,8 +379,7 @@ export function UpstreamForm({
                 onChange={(event) => field.handleChange(event.target.value)}
                 onBlur={field.handleBlur}
               />
-              <FieldError>{firstError(field.state.meta.errors)}</FieldError>
-            </Field>
+            </FormField>
           )}
         </form.Field>
 
@@ -368,9 +409,8 @@ export function UpstreamForm({
       </FieldGroup>
 
       {serverError ? (
-        <Alert variant="destructive">
-          <CircleAlert aria-hidden="true" />
-          <AlertDescription>{serverError}</AlertDescription>
+        <Alert density="compact" tone="danger">
+          {serverError}
         </Alert>
       ) : null}
 

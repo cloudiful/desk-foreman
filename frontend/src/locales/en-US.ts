@@ -61,6 +61,7 @@ const enUS = {
       hours: '{value}h',
     },
     confirm: {
+      close: 'Close',
       cancel: 'Cancel',
       confirm: 'Confirm',
     },

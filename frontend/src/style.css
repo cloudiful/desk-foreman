@@ -2,6 +2,28 @@
 
 @custom-variant dark (&:is(.dark *));
 
+.cfui-table-container {
+  container-type: inline-size;
+}
+
+.cfui-table .cfui-table-empty > .cfui-state {
+  position: sticky;
+  left: 16px;
+  width: calc(100cqi - 32px);
+}
+
+.cfui-modal,
+.cfui-modal-backdrop {
+  z-index: 49;
+}
+
+.cfui-frame-body {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 3px;
+}
+
 :root {
   color-scheme: dark;
   --font-sans: var(--cfui-font-sans);

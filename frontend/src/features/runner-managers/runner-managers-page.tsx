@@ -45,14 +45,7 @@ import { TablePagination } from '@/components/table-pagination'
 import { TokenReveal } from '@/components/token-reveal'
 import { Button, Input } from '@cloudiful/ui/controls'
 import { Card, CardContent } from '@/components/ui/card'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { Dialog } from '@cloudiful/ui/overlay'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { formatBytes, formatMilliseconds, formatRelative } from '@/utils/format'
 import { PAGE_SIZE, pageCount, pageOffset } from '@/utils/pagination'
@@ -372,30 +365,28 @@ export function RunnerManagersPage() {
         onOpenChange={(open) => {
           if (!open) setCreatedToken(null)
         }}
-      >
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{t('runnerManagers.token.title')}</DialogTitle>
-            <DialogDescription>
-              {t('runnerManagers.token.description')}
-            </DialogDescription>
-          </DialogHeader>
-          {createdToken ? (
-            <TokenReveal
-              token={createdToken}
-              onDismiss={() => setCreatedToken(null)}
-            />
-          ) : null}
-          <p className="text-xs text-muted-foreground">
-            {t('runnerManagers.token.configure')}{' '}
-            <code className="font-mono">RUNNER_MANAGER_TOKEN</code>.
-          </p>
-          <DialogFooter>
+        className="w-lg"
+        footer={
+          <>
             <Button type="button" onClick={() => setCreatedToken(null)}>
               {t('runnerManagers.actions.done')}
             </Button>
-          </DialogFooter>
-        </DialogContent>
+          </>
+        }
+        closeLabel={t('shared.confirm.close')}
+        title={t('runnerManagers.token.title')}
+        description={t('runnerManagers.token.description')}
+      >
+        {createdToken ? (
+          <TokenReveal
+            token={createdToken}
+            onDismiss={() => setCreatedToken(null)}
+          />
+        ) : null}
+        <p className="text-xs text-muted-foreground">
+          {t('runnerManagers.token.configure')}{' '}
+          <code className="font-mono">RUNNER_MANAGER_TOKEN</code>.
+        </p>
       </Dialog>
     </div>
   )

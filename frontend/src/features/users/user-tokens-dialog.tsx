@@ -1,3 +1,5 @@
+import { LoadingState } from '@cloudiful/ui/feedback'
+import { FormField } from '@cloudiful/ui/form'
 import { useForm } from '@tanstack/react-form'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
@@ -29,26 +31,13 @@ import { TOKEN_SCOPES, type TokenScope } from '@/features/access/scopes'
 import { firstError } from '@/lib/form-errors'
 import { PAGE_SIZE, pageCount, pageOffset } from '@/utils/pagination'
 import { Button, Input } from '@cloudiful/ui/controls'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from '@/components/ui/field'
+import { Dialog } from '@cloudiful/ui/overlay'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 
 interface UserTokensDialogProps {
   user: UserResponse
   onOpenChange: (open: boolean) => void
-  onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus']
+  onCloseAutoFocus?: ComponentProps<typeof Dialog>['onCloseAutoFocus']
 }
 
 export function UserTokensDialog({
@@ -172,6 +161,10 @@ export function UserTokensDialog({
 
   const rows = tokensQuery.data?.items ?? []
   const total = tokensQuery.data?.total ?? 0
+  const totalPages = pageCount(total, PAGE_SIZE)
+  useEffect(() => {
+    if (tokensQuery.isSuccess && page > totalPages) setPage(totalPages)
+  }, [tokensQuery.isSuccess, page, totalPages])
 
   return (
     <>
@@ -180,173 +173,11 @@ export function UserTokensDialog({
         onOpenChange={(next) => {
           if (!next) close()
         }}
-      >
-        <DialogContent
-          onCloseAutoFocus={onCloseAutoFocus}
-          className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
-        >
-          <DialogHeader>
-            <DialogTitle>{t('users.tokens.title')}</DialogTitle>
-            <DialogDescription>
-              {user.display_name} · @{user.login_name}
-            </DialogDescription>
-          </DialogHeader>
 
-          <div className="space-y-6">
-            <div className="space-y-4 rounded-lg border p-4">
-              <div className="text-sm font-semibold">
-                {t('shared.token.createTitle')}
-              </div>
-              <form
-                id="user-token-form"
-                className="space-y-4"
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  event.stopPropagation()
-                  submittingRef.current = true
-                  void form.handleSubmit().finally(() => {
-                    submittingRef.current = false
-                  })
-                }}
-              >
-                <FieldGroup>
-                  <form.Field
-                    name="token_name"
-                    validators={{
-                      onSubmit: ({ value }) =>
-                        value.trim()
-                          ? undefined
-                          : t('users.validation.tokenNameRequired'),
-                    }}
-                  >
-                    {(field) => (
-                      <Field
-                        data-invalid={Boolean(
-                          firstError(field.state.meta.errors),
-                        )}
-                      >
-                        <FieldLabel htmlFor="user-token-name">
-                          {t('shared.token.tokenName')}
-                        </FieldLabel>
-                        <Input
-                          className="w-full"
-                          id="user-token-name"
-                          name="token_name"
-                          autoComplete="off"
-                          placeholder={t('users.placeholders.tokenName')}
-                          value={field.state.value}
-                          aria-invalid={
-                            firstError(field.state.meta.errors)
-                              ? true
-                              : undefined
-                          }
-                          onChange={(event) =>
-                            field.handleChange(event.target.value)
-                          }
-                          onBlur={field.handleBlur}
-                        />
-                        <FieldError>
-                          {firstError(field.state.meta.errors)}
-                        </FieldError>
-                      </Field>
-                    )}
-                  </form.Field>
-
-                  <form.Field name="scopes">
-                    {(field) => (
-                      <Field>
-                        <FieldLabel>{t('shared.token.scopes')}</FieldLabel>
-                        <ScopeCheckboxGroup
-                          idPrefix="user-token-scope"
-                          value={field.state.value}
-                          onChange={field.handleChange}
-                        />
-                      </Field>
-                    )}
-                  </form.Field>
-
-                  <form.Field name="expires_at">
-                    {(field) => (
-                      <Field>
-                        <FieldLabel htmlFor="user-token-expires">
-                          {t('shared.token.expiresAt')}
-                        </FieldLabel>
-                        <Input
-                          className="w-full"
-                          id="user-token-expires"
-                          name="expires_at"
-                          type="datetime-local"
-                          value={field.state.value}
-                          onChange={(event) =>
-                            field.handleChange(event.target.value)
-                          }
-                        />
-                        <FieldDescription>
-                          {t('shared.token.optional')}
-                        </FieldDescription>
-                      </Field>
-                    )}
-                  </form.Field>
-                </FieldGroup>
-
-                <form.Subscribe
-                  selector={(state) =>
-                    [state.canSubmit, state.isSubmitting] as const
-                  }
-                >
-                  {([canSubmit, isSubmitting]) => (
-                    <Button
-                      type="submit"
-                      form="user-token-form"
-                      className="w-full"
-                      disabled={!canSubmit || isSubmitting}
-                    >
-                      <Plus className="size-4" aria-hidden="true" />
-                      {t('shared.token.create')}
-                    </Button>
-                  )}
-                </form.Subscribe>
-              </form>
-            </div>
-
-            {revealedToken ? (
-              <TokenReveal
-                token={revealedToken.token}
-                onDismiss={clearRevealedToken}
-              />
-            ) : null}
-
-            {tokensQuery.error ? (
-              <ErrorAlert
-                error={errorMessage(
-                  tokensQuery.error,
-                  t('users.errors.loadTokens'),
-                )}
-                onRetry={() => void tokensQuery.refetch()}
-              />
-            ) : null}
-
-            <div>
-              <div className="mb-2 text-sm font-semibold">
-                {t('shared.token.active')}
-              </div>
-              <TokenCards
-                tokens={rows}
-                emptyLabel={t('users.tokens.noTokens')}
-                onRevoke={(token, trigger) => {
-                  revokeReturnTarget.current = trigger ?? null
-                  setRevokeTarget(token)
-                }}
-              />
-              <TablePagination
-                page={page}
-                totalPages={pageCount(total, PAGE_SIZE)}
-                onPageChange={setPage}
-              />
-            </div>
-          </div>
-
-          <DialogFooter>
+        onCloseAutoFocus={onCloseAutoFocus}
+        className="w-2xl"
+        footer={
+          <>
             <form.Subscribe selector={(state) => state.isSubmitting}>
               {(isSubmitting) => (
                 <Button
@@ -359,8 +190,177 @@ export function UserTokensDialog({
                 </Button>
               )}
             </form.Subscribe>
-          </DialogFooter>
-        </DialogContent>
+          </>
+        }
+        closeLabel={t('shared.confirm.close')}
+        title={t('users.tokens.title')}
+        description={
+          <>
+            {user.display_name} · @{user.login_name}
+          </>
+        }
+      >
+        <div className="space-y-6">
+          <div className="space-y-4 rounded-lg border p-4">
+            <div className="text-sm font-semibold">
+              {t('shared.token.createTitle')}
+            </div>
+            <form
+              id="user-token-form"
+              className="space-y-4"
+              onSubmit={(event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                submittingRef.current = true
+                void form.handleSubmit().finally(() => {
+                  submittingRef.current = false
+                })
+              }}
+            >
+              <FieldGroup>
+                <form.Field
+                  name="token_name"
+                  validators={{
+                    onSubmit: ({ value }) =>
+                      value.trim()
+                        ? undefined
+                        : t('users.validation.tokenNameRequired'),
+                  }}
+                >
+                  {(field) => (
+                    <FormField
+                      htmlFor="user-token-name"
+                      label={t('shared.token.tokenName')}
+                      error={
+                        firstError(field.state.meta.errors) && (
+                          <span role="alert">
+                            {firstError(field.state.meta.errors)}
+                          </span>
+                        )
+                      }
+                      errorId="user-token-name-error"
+                    >
+                      <Input
+                        className="w-full"
+                        id="user-token-name"
+                        aria-describedby={
+                          firstError(field.state.meta.errors)
+                            ? 'user-token-name-error'
+                            : undefined
+                        }
+                        name="token_name"
+                        autoComplete="off"
+                        placeholder={t('users.placeholders.tokenName')}
+                        value={field.state.value}
+                        aria-invalid={
+                          firstError(field.state.meta.errors) ? true : undefined
+                        }
+                        onChange={(event) =>
+                          field.handleChange(event.target.value)
+                        }
+                        onBlur={field.handleBlur}
+                      />
+                    </FormField>
+                  )}
+                </form.Field>
+
+                <form.Field name="scopes">
+                  {(field) => (
+                    <Field>
+                      <FieldLabel>{t('shared.token.scopes')}</FieldLabel>
+                      <ScopeCheckboxGroup
+                        idPrefix="user-token-scope"
+                        value={field.state.value}
+                        onChange={field.handleChange}
+                      />
+                    </Field>
+                  )}
+                </form.Field>
+
+                <form.Field name="expires_at">
+                  {(field) => (
+                    <FormField
+                      htmlFor="user-token-expires"
+                      label={t('shared.token.expiresAt')}
+                      hint={t('shared.token.optional')}
+                      hintId="user-token-expires-hint"
+                    >
+                      <Input
+                        className="w-full"
+                        id="user-token-expires"
+                        aria-describedby="user-token-expires-hint"
+                        name="expires_at"
+                        type="datetime-local"
+                        value={field.state.value}
+                        onChange={(event) =>
+                          field.handleChange(event.target.value)
+                        }
+                      />
+                    </FormField>
+                  )}
+                </form.Field>
+              </FieldGroup>
+
+              <form.Subscribe
+                selector={(state) =>
+                  [state.canSubmit, state.isSubmitting] as const
+                }
+              >
+                {([canSubmit, isSubmitting]) => (
+                  <Button
+                    type="submit"
+                    form="user-token-form"
+                    className="w-full"
+                    disabled={!canSubmit || isSubmitting}
+                  >
+                    <Plus className="size-4" aria-hidden="true" />
+                    {t('shared.token.create')}
+                  </Button>
+                )}
+              </form.Subscribe>
+            </form>
+          </div>
+
+          {revealedToken ? (
+            <TokenReveal
+              token={revealedToken.token}
+              onDismiss={clearRevealedToken}
+            />
+          ) : null}
+
+          {tokensQuery.error ? (
+            <ErrorAlert
+              error={errorMessage(
+                tokensQuery.error,
+                t('users.errors.loadTokens'),
+              )}
+              onRetry={() => void tokensQuery.refetch()}
+            />
+          ) : null}
+
+          <div>
+            <div className="mb-2 text-sm font-semibold">
+              {t('shared.token.active')}
+            </div>
+            {tokensQuery.isPending ? (
+              <LoadingState>{t('shared.dataTable.loading')}</LoadingState>
+            ) : tokensQuery.error && !rows.length ? null : (
+              <TokenCards
+                tokens={rows}
+                emptyLabel={t('users.tokens.noTokens')}
+                onRevoke={(token, trigger) => {
+                  revokeReturnTarget.current = trigger ?? null
+                  setRevokeTarget(token)
+                }}
+              />
+            )}
+            <TablePagination
+              page={page}
+              totalPages={totalPages}
+              onPageChange={setPage}
+            />
+          </div>
+        </div>
       </Dialog>
 
       <ConfirmDialog
