@@ -1,16 +1,18 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { TablePagination as SharedTablePagination } from '@cloudiful/ui/table'
 import { useTranslation } from 'react-i18next'
-import { Button } from '@/components/ui/button'
+import { PAGE_SIZE } from '@/utils/pagination'
 
 interface TablePaginationProps {
   page: number
   totalPages: number
+  pageSize?: number
   onPageChange: (page: number) => void
 }
 
 export function TablePagination({
   page,
   totalPages,
+  pageSize = PAGE_SIZE,
   onPageChange,
 }: TablePaginationProps) {
   const { t } = useTranslation()
@@ -18,30 +20,21 @@ export function TablePagination({
   if (totalPages <= 1) return null
 
   return (
-    <div className="flex items-center justify-between px-4 py-3">
-      <span className="text-sm text-muted-foreground">
-        {t('shared.pagination', { page, totalPages })}
-      </span>
-      <div className="flex items-center gap-2">
-        <Button
-          size="icon"
-          variant="outline"
-          disabled={page <= 1}
-          aria-label={t('shared.paginationPrev')}
-          onClick={() => onPageChange(page - 1)}
-        >
-          <ChevronLeft aria-hidden="true" />
-        </Button>
-        <Button
-          size="icon"
-          variant="outline"
-          disabled={page >= totalPages}
-          aria-label={t('shared.paginationNext')}
-          onClick={() => onPageChange(page + 1)}
-        >
-          <ChevronRight aria-hidden="true" />
-        </Button>
-      </div>
-    </div>
+    <SharedTablePagination
+      className="px-4 in-[[role=dialog]]:px-0"
+      pageIndex={page - 1}
+      pageCount={totalPages}
+      pageSize={pageSize}
+      onPageChange={(index) => onPageChange(index + 1)}
+      label={t('shared.paginationLabel')}
+      labels={{
+        previous: t('shared.paginationPrev'),
+        next: t('shared.paginationNext'),
+        pageSize: t('shared.paginationSize'),
+        page: (page, totalPages) =>
+          t('shared.pagination', { page, totalPages }),
+        goToPage: (page) => t('shared.paginationGoTo', { page }),
+      }}
+    />
   )
 }

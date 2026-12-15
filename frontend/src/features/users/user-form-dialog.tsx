@@ -20,7 +20,7 @@ import {
 } from '@/lib/sensitive-mutation'
 import { useSession } from '@/features/auth/session-context'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
+import { Button, Input } from '@cloudiful/ui/controls'
 import {
   Dialog,
   DialogContent,
@@ -36,7 +36,6 @@ import {
   FieldGroup,
   FieldLabel,
 } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 
 const MINIMUM_PASSWORD_LENGTH = 8
@@ -204,6 +203,7 @@ export function UserFormDialog({
                     {t('users.fields.loginName')}
                   </FieldLabel>
                   <Input
+                    className="w-full"
                     id="user-login-name"
                     name="login_name"
                     autoComplete="off"
@@ -249,6 +249,7 @@ export function UserFormDialog({
                       {t('users.fields.password')}
                     </FieldLabel>
                     <Input
+                      className="w-full"
                       id="user-password"
                       name="password"
                       type="password"
@@ -295,6 +296,7 @@ export function UserFormDialog({
                     {t('users.fields.displayName')}
                   </FieldLabel>
                   <Input
+                    className="w-full"
                     id="user-display-name"
                     name="display_name"
                     autoComplete="off"
@@ -332,6 +334,7 @@ export function UserFormDialog({
                     {t('users.fields.email')}
                   </FieldLabel>
                   <Input
+                    className="w-full"
                     id="user-email"
                     name="email"
                     type="email"
@@ -356,6 +359,7 @@ export function UserFormDialog({
                     {t('users.fields.timezone')}
                   </FieldLabel>
                   <Input
+                    className="w-full"
                     id="user-timezone"
                     name="timezone"
                     list="user-timezone-options"
@@ -379,6 +383,7 @@ export function UserFormDialog({
                   {t('users.fields.workspaceRoot')}
                 </FieldLabel>
                 <Input
+                  className="w-full"
                   id="user-workspace-root"
                   value={user.workspace_root}
                   readOnly

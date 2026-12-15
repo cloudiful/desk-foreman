@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
+import { Button } from '@cloudiful/ui/controls'
 
 interface TokenRevealProps {
   token: string
@@ -38,14 +38,14 @@ export function TokenReveal({ token, onDismiss }: TokenRevealProps) {
           {token}
         </code>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" onClick={() => void copyToken()}>
-            <Copy aria-hidden="true" />
+          <Button type="button" onClick={() => void copyToken()}>
+            <Copy className="size-4" aria-hidden="true" />
             {copied
               ? t('shared.token.copied')
               : t('shared.token.copyAriaLabel')}
           </Button>
-          <Button type="button" size="sm" variant="outline" onClick={dismiss}>
-            <X aria-hidden="true" />
+          <Button type="button" variant="outline" onClick={dismiss}>
+            <X className="size-4" aria-hidden="true" />
             {t('shared.confirm.cancel')}
           </Button>
         </div>

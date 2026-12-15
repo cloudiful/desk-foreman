@@ -75,6 +75,9 @@ const enUS = {
     pagination: 'Page {page} of {totalPages}',
     paginationPrev: 'Previous page',
     paginationNext: 'Next page',
+    paginationLabel: 'Pagination',
+    paginationSize: 'Rows per page',
+    paginationGoTo: 'Go to page {page}',
     sortBy: 'Sort by {column}',
     errorAlert: {
       description: 'The request failed. Check the details and try again.',

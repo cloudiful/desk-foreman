@@ -28,7 +28,7 @@ import { TokenCards } from '@/features/access/token-cards'
 import { TOKEN_SCOPES, type TokenScope } from '@/features/access/scopes'
 import { firstError } from '@/lib/form-errors'
 import { PAGE_SIZE, pageCount, pageOffset } from '@/utils/pagination'
-import { Button } from '@/components/ui/button'
+import { Button, Input } from '@cloudiful/ui/controls'
 import {
   Dialog,
   DialogContent,
@@ -44,7 +44,6 @@ import {
   FieldGroup,
   FieldLabel,
 } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
 
 interface ApplicationTokensDialogProps {
   application: ApplicationResponse
@@ -232,6 +231,7 @@ export function ApplicationTokensDialog({
                           {t('shared.token.tokenName')}
                         </FieldLabel>
                         <Input
+                          className="w-full"
                           id="application-token-name"
                           name="token_name"
                           autoComplete="off"
@@ -274,6 +274,7 @@ export function ApplicationTokensDialog({
                           {t('shared.token.expiresAt')}
                         </FieldLabel>
                         <Input
+                          className="w-full"
                           id="application-token-expires"
                           name="expires_at"
                           type="datetime-local"
@@ -302,7 +303,7 @@ export function ApplicationTokensDialog({
                       className="w-full"
                       disabled={!canSubmit || isSubmitting}
                     >
-                      <Plus aria-hidden="true" />
+                      <Plus className="size-4" aria-hidden="true" />
                       {t('shared.token.create')}
                     </Button>
                   )}

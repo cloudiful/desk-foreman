@@ -7,7 +7,7 @@ import {
 import { DataTableView, type DataTableRowWrapper } from '@cloudiful/ui/table'
 import { useTranslation } from 'react-i18next'
 import { EmptyState } from '@/components/empty-state'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Skeleton } from '@cloudiful/ui/controls'
 
 const dataTableFeatures = tableFeatures({})
 export type DataTableColumn<TData extends RowData> = ColumnDef<

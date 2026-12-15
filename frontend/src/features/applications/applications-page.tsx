@@ -34,10 +34,8 @@ import { ErrorAlert } from '@/components/error-alert'
 import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
 import { TablePagination } from '@/components/table-pagination'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Badge, Button, Input } from '@cloudiful/ui/controls'
 import { Card, CardContent } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -217,7 +215,7 @@ export function ApplicationsPage() {
       id: 'scopes',
       header: t('applications.table.scopes'),
       cell: ({ row }) => (
-        <Badge variant="secondary">
+        <Badge>
           {t('applications.limits.scopes', {
             count: row.original.default_scopes.length,
           })}
@@ -254,12 +252,12 @@ export function ApplicationsPage() {
           <>
             <Button
               variant="outline"
-              size="icon"
+              className="w-9 p-0"
               disabled={applicationsQuery.isFetching}
               aria-label={t('applications.actions.refresh')}
               onClick={() => void applicationsQuery.refetch()}
             >
-              <RefreshCw aria-hidden="true" />
+              <RefreshCw className="size-4" aria-hidden="true" />
             </Button>
             <Button
               aria-label={t('applications.actions.create')}
@@ -268,7 +266,7 @@ export function ApplicationsPage() {
                 setFormTarget(null)
               }}
             >
-              <Plus aria-hidden="true" />
+              <Plus className="size-4" aria-hidden="true" />
               <span className="hidden sm:inline">
                 {t('applications.actions.create')}
               </span>
@@ -279,6 +277,7 @@ export function ApplicationsPage() {
 
       <Card>
         <FilterBar
+          className="p-4"
           label={t('applications.filters.label')}
           actions={
             <span className="text-sm text-muted-foreground">
@@ -291,7 +290,7 @@ export function ApplicationsPage() {
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t('applications.searchPlaceholder')}
             aria-label={t('applications.searchPlaceholder')}
-            className="md:max-w-xs"
+            className="w-full md:max-w-xs"
           />
           <Select
             value={statusFilter}

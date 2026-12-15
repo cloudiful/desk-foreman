@@ -12,7 +12,7 @@ import {
 } from '@/lib/sensitive-mutation'
 import { useSession } from '@/features/auth/session-context'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
+import { Button, Input } from '@cloudiful/ui/controls'
 import {
   Dialog,
   DialogContent,
@@ -22,7 +22,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
 
 const MINIMUM_PASSWORD_LENGTH = 8
 
@@ -138,6 +137,7 @@ export function ResetPasswordDialog({
                   {t('users.fields.password')}
                 </FieldLabel>
                 <Input
+                  className="w-full"
                   id="reset-password"
                   name="password"
                   type="password"
@@ -181,7 +181,7 @@ export function ResetPasswordDialog({
                 form="reset-password-form"
                 disabled={!canSubmit || isSubmitting}
               >
-                <KeyRound aria-hidden="true" />
+                <KeyRound className="size-4" aria-hidden="true" />
                 {t('users.actions.resetPassword')}
               </Button>
             )}

@@ -40,9 +40,8 @@ import { ErrorAlert } from '@/components/error-alert'
 import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
 import { TablePagination } from '@/components/table-pagination'
-import { Button } from '@/components/ui/button'
+import { Button, Input } from '@cloudiful/ui/controls'
 import { Card, CardContent } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -351,18 +350,19 @@ export function WorkspaceBindingsPage() {
         actions={
           <Button
             variant="outline"
-            size="icon"
+            className="w-9 p-0"
             disabled={bindingsQuery.isFetching}
             aria-label={t('workspaceBindings.actions.refresh')}
             onClick={() => void bindingsQuery.refetch()}
           >
-            <RefreshCw aria-hidden="true" />
+            <RefreshCw className="size-4" aria-hidden="true" />
           </Button>
         }
       />
 
       <Card>
         <FilterBar
+          className="p-4"
           label={t('workspaceBindings.filters.label')}
           actions={
             <Button
@@ -394,14 +394,14 @@ export function WorkspaceBindingsPage() {
                   onChange={(event) => setExternalUserId(event.target.value)}
                   placeholder={t('workspaceBindings.filters.externalUserId')}
                   aria-label={t('workspaceBindings.filters.externalUserId')}
-                  className="md:max-w-xs"
+                  className="w-full md:max-w-xs"
                 />
                 <Input
                   value={workspaceKey}
                   onChange={(event) => setWorkspaceKey(event.target.value)}
                   placeholder={t('workspaceBindings.filters.workspaceKey')}
                   aria-label={t('workspaceBindings.filters.workspaceKey')}
-                  className="md:max-w-xs"
+                  className="w-full md:max-w-xs"
                 />
               </div>
             ),
@@ -413,7 +413,7 @@ export function WorkspaceBindingsPage() {
             placeholder={t('workspaceBindings.filters.applicationId')}
             aria-label={t('workspaceBindings.filters.applicationId')}
             type="number"
-            className="w-32"
+            className="w-32 sm:w-40"
           />
           <Select
             value={lifecycleFilter}
@@ -492,6 +492,7 @@ export function WorkspaceBindingsPage() {
         </CardContent>
 
         <TablePagination
+          pageSize={BINDING_PAGE_SIZE}
           page={page}
           totalPages={totalPages}
           onPageChange={setPage}

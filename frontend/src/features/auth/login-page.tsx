@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
+import { Button, Input } from '@cloudiful/ui/controls'
 import { Card, CardContent } from '@/components/ui/card'
 import {
   Field,
@@ -12,7 +12,6 @@ import {
   FieldGroup,
   FieldLabel,
 } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
 import { errorMessage } from '@/api/http'
 import { useSession } from './session-context'
 
@@ -95,6 +94,7 @@ export function LoginPage() {
                         {t('auth.login.loginName')}
                       </FieldLabel>
                       <Input
+                        className="w-full"
                         id="login_name"
                         name="login_name"
                         autoComplete="username"
@@ -132,6 +132,7 @@ export function LoginPage() {
                         {t('auth.login.password')}
                       </FieldLabel>
                       <Input
+                        className="w-full"
                         id="password"
                         name="password"
                         type="password"
@@ -167,8 +168,8 @@ export function LoginPage() {
                 }
               >
                 {([canSubmit, isSubmitting]) => (
-                  <Button type="submit" size="lg" disabled={!canSubmit}>
-                    <LogIn aria-hidden="true" />
+                  <Button type="submit" disabled={!canSubmit}>
+                    <LogIn className="size-4" aria-hidden="true" />
                     {isSubmitting
                       ? t('shared.dataTable.loading')
                       : t('auth.login.signIn')}
