@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { EmptyState } from '@cloudiful/ui/feedback'
 import { StatusBadge } from '@/components/status-badge'
 import {
   ContextMenu,
@@ -65,7 +66,7 @@ export function TokenCards<T extends TokenCardItem>({
   }
 
   if (!tokens.length) {
-    return <p className="text-sm text-muted-foreground">{emptyLabel}</p>
+    return <EmptyState density="compact">{emptyLabel}</EmptyState>
   }
 
   return (

@@ -1,5 +1,6 @@
+import { FormField } from '@cloudiful/ui/form'
 import { useForm } from '@tanstack/react-form'
-import { CircleAlert, KeyRound } from 'lucide-react'
+import { KeyRound } from 'lucide-react'
 import { useRef, useState, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -11,24 +12,16 @@ import {
   useSensitiveMutation,
 } from '@/lib/sensitive-mutation'
 import { useSession } from '@/features/auth/session-context'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Alert } from '@cloudiful/ui/feedback'
 import { Button, Input } from '@cloudiful/ui/controls'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { Field, FieldError, FieldLabel } from '@/components/ui/field'
+import { Dialog } from '@cloudiful/ui/overlay'
 
 const MINIMUM_PASSWORD_LENGTH = 8
 
 interface ResetPasswordDialogProps {
   user: UserResponse
   onOpenChange: (open: boolean) => void
-  onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus']
+  onCloseAutoFocus?: ComponentProps<typeof Dialog>['onCloseAutoFocus']
 }
 
 export function ResetPasswordDialog({
@@ -87,83 +80,11 @@ export function ResetPasswordDialog({
       onOpenChange={(next) => {
         if (!next) close()
       }}
-    >
-      <DialogContent
-        onCloseAutoFocus={onCloseAutoFocus}
-        className="sm:max-w-md"
-      >
-        <DialogHeader>
-          <DialogTitle>{t('users.confirmations.resetTitle')}</DialogTitle>
-          <DialogDescription>
-            {t('users.confirmations.resetDescription', {
-              displayName: user.display_name,
-              login: user.login_name,
-            })}
-          </DialogDescription>
-        </DialogHeader>
 
-        <form
-          id="reset-password-form"
-          onSubmit={(event) => {
-            event.preventDefault()
-            event.stopPropagation()
-            void form.handleSubmit()
-          }}
-        >
-          <form.Field
-            name="password"
-            validators={{
-              onBlur: ({ value }) => {
-                if (!value) return t('users.validation.passwordRequired')
-                if (value.length < MINIMUM_PASSWORD_LENGTH) {
-                  return t('users.validation.passwordLength')
-                }
-                return undefined
-              },
-              onSubmit: ({ value }) => {
-                if (!value) return t('users.validation.passwordRequired')
-                if (value.length < MINIMUM_PASSWORD_LENGTH) {
-                  return t('users.validation.passwordLength')
-                }
-                return undefined
-              },
-            }}
-          >
-            {(field) => (
-              <Field
-                data-invalid={Boolean(firstError(field.state.meta.errors))}
-              >
-                <FieldLabel htmlFor="reset-password">
-                  {t('users.fields.password')}
-                </FieldLabel>
-                <Input
-                  className="w-full"
-                  id="reset-password"
-                  name="password"
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder={t('users.placeholders.newPassword')}
-                  value={field.state.value}
-                  aria-invalid={
-                    firstError(field.state.meta.errors) ? true : undefined
-                  }
-                  onChange={(event) => field.handleChange(event.target.value)}
-                  onBlur={field.handleBlur}
-                />
-                <FieldError>{firstError(field.state.meta.errors)}</FieldError>
-              </Field>
-            )}
-          </form.Field>
-
-          {serverError ? (
-            <Alert variant="destructive" className="mt-4">
-              <CircleAlert aria-hidden="true" />
-              <AlertDescription>{serverError}</AlertDescription>
-            </Alert>
-          ) : null}
-        </form>
-
-        <DialogFooter>
+      onCloseAutoFocus={onCloseAutoFocus}
+      className="w-md"
+      footer={
+        <>
           <Button
             type="button"
             variant="outline"
@@ -186,8 +107,84 @@ export function ResetPasswordDialog({
               </Button>
             )}
           </form.Subscribe>
-        </DialogFooter>
-      </DialogContent>
+        </>
+      }
+      closeLabel={t('shared.confirm.close')}
+      title={t('users.confirmations.resetTitle')}
+      description={t('users.confirmations.resetDescription', {
+        displayName: user.display_name,
+        login: user.login_name,
+      })}
+    >
+      <form
+        id="reset-password-form"
+        onSubmit={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          void form.handleSubmit()
+        }}
+      >
+        <form.Field
+          name="password"
+          validators={{
+            onBlur: ({ value }) => {
+              if (!value) return t('users.validation.passwordRequired')
+              if (value.length < MINIMUM_PASSWORD_LENGTH) {
+                return t('users.validation.passwordLength')
+              }
+              return undefined
+            },
+            onSubmit: ({ value }) => {
+              if (!value) return t('users.validation.passwordRequired')
+              if (value.length < MINIMUM_PASSWORD_LENGTH) {
+                return t('users.validation.passwordLength')
+              }
+              return undefined
+            },
+          }}
+        >
+          {(field) => (
+            <FormField
+              htmlFor="reset-password"
+              label={t('users.fields.password')}
+              error={
+                firstError(field.state.meta.errors) && (
+                  <span role="alert">
+                    {firstError(field.state.meta.errors)}
+                  </span>
+                )
+              }
+              errorId="reset-password-error"
+            >
+              <Input
+                className="w-full"
+                id="reset-password"
+                aria-describedby={
+                  firstError(field.state.meta.errors)
+                    ? 'reset-password-error'
+                    : undefined
+                }
+                name="password"
+                type="password"
+                autoComplete="new-password"
+                placeholder={t('users.placeholders.newPassword')}
+                value={field.state.value}
+                aria-invalid={
+                  firstError(field.state.meta.errors) ? true : undefined
+                }
+                onChange={(event) => field.handleChange(event.target.value)}
+                onBlur={field.handleBlur}
+              />
+            </FormField>
+          )}
+        </form.Field>
+
+        {serverError ? (
+          <Alert density="compact" tone="danger" className="mt-4">
+            {serverError}
+          </Alert>
+        ) : null}
+      </form>
     </Dialog>
   )
 }

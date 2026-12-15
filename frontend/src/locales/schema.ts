@@ -60,6 +60,7 @@ export interface MessageSchema {
       hours: string
     }
     confirm: {
+      close: string
       cancel: string
       confirm: string
     }

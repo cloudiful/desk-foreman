@@ -17,7 +17,7 @@ import {
   type RunnerManagerResponse,
 } from '@/api/generated'
 import { errorMessage } from '@/api/http'
-import { EmptyState } from '@/components/empty-state'
+import { EmptyState } from '@cloudiful/ui/feedback'
 import { ErrorAlert } from '@/components/error-alert'
 import { PageHeader } from '@/components/page-header'
 import { StatCard } from '@/components/stat-card'
@@ -145,10 +145,9 @@ export function DashboardPage() {
                 ))}
               </ul>
             ) : managers.length === 0 ? (
-              <EmptyState
-                title={t('dashboard.noRunnerManagers')}
-                description={t('dashboard.noRunnerManagersDescription')}
-              />
+              <EmptyState title={t('dashboard.noRunnerManagers')}>
+                {t('dashboard.noRunnerManagersDescription')}
+              </EmptyState>
             ) : (
               <ul className="divide-y">
                 {managers.map((manager) => (

@@ -1,30 +1,6 @@
-import type { ComponentProps } from 'react'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import { cn } from '@/lib/utils'
-
-interface ConfirmDialogProps {
-  open: boolean
-  title: string
-  description?: string
-  confirmLabel: string
-  cancelLabel: string
-  pending?: boolean
-  destructive?: boolean
-  onCloseAutoFocus?: ComponentProps<
-    typeof AlertDialogContent
-  >['onCloseAutoFocus']
-  onConfirm: () => void
-  onOpenChange: (open: boolean) => void
-}
+import * as AlertDialog from '@radix-ui/react-alert-dialog'
+import { DialogFrame, type ConfirmDialogProps } from '@cloudiful/ui/overlay'
+import { Button } from '@cloudiful/ui/controls'
 
 export function ConfirmDialog({
   open,
@@ -39,36 +15,53 @@ export function ConfirmDialog({
   onOpenChange,
 }: ConfirmDialogProps) {
   return (
-    <AlertDialog
+    <AlertDialog.Root
       open={open}
       onOpenChange={(next) => !pending && onOpenChange(next)}
     >
-      <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          {description ? (
-            <AlertDialogDescription>{description}</AlertDialogDescription>
-          ) : null}
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>
-            {cancelLabel}
-          </AlertDialogCancel>
-          <AlertDialogAction
-            disabled={pending}
-            className={cn(
-              destructive &&
-                'bg-destructive text-white hover:bg-destructive/90',
-            )}
-            onClick={(event) => {
-              event.preventDefault()
-              onConfirm()
-            }}
-          >
-            {confirmLabel}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      <AlertDialog.Portal>
+        <AlertDialog.Overlay className="cfui-modal-backdrop" />
+        <AlertDialog.Content
+          className="cfui-modal"
+          onCloseAutoFocus={onCloseAutoFocus}
+        >
+          <DialogFrame
+            title={
+              <AlertDialog.Title asChild>
+                <span>{title}</span>
+              </AlertDialog.Title>
+            }
+            description={
+              description ? (
+                <AlertDialog.Description asChild>
+                  <span>{description}</span>
+                </AlertDialog.Description>
+              ) : undefined
+            }
+            footer={
+              <>
+                <AlertDialog.Cancel asChild>
+                  <Button disabled={pending} variant="secondary">
+                    {cancelLabel}
+                  </Button>
+                </AlertDialog.Cancel>
+                <AlertDialog.Action asChild>
+                  <Button
+                    disabled={pending}
+                    variant={destructive ? 'destructive' : 'primary'}
+                    onClick={(event) => {
+                      event.preventDefault()
+                      onConfirm()
+                    }}
+                  >
+                    {confirmLabel}
+                  </Button>
+                </AlertDialog.Action>
+              </>
+            }
+          />
+        </AlertDialog.Content>
+      </AlertDialog.Portal>
+    </AlertDialog.Root>
   )
 }

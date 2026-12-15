@@ -61,6 +61,7 @@ const zhCN = {
       hours: '{value}小时',
     },
     confirm: {
+      close: '关闭',
       cancel: '取消',
       confirm: '确认',
     },

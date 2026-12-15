@@ -173,6 +173,21 @@ export function OperationsPage() {
   const sessions = sessionsQuery.data?.items ?? []
   const runnerTotal = runnersQuery.data?.total ?? 0
   const sessionTotal = sessionsQuery.data?.total ?? 0
+  const runnerPages = pageCount(runnerTotal, PAGE_SIZE)
+  const sessionPages = pageCount(sessionTotal, PAGE_SIZE)
+  useEffect(() => {
+    if (runnersQuery.isSuccess && runnersPage > runnerPages)
+      setRunnersPage(runnerPages)
+    if (sessionsQuery.isSuccess && sessionsPage > sessionPages)
+      setSessionsPage(sessionPages)
+  }, [
+    runnersQuery.isSuccess,
+    runnersPage,
+    runnerPages,
+    sessionsQuery.isSuccess,
+    sessionsPage,
+    sessionPages,
+  ])
   const summary = summaryQuery.data
 
   function runnerCommands(row: WorkspaceRunnerResponse, context = false) {
@@ -489,7 +504,7 @@ export function OperationsPage() {
             </CardContent>
             <TablePagination
               page={runnersPage}
-              totalPages={pageCount(runnerTotal, PAGE_SIZE)}
+              totalPages={runnerPages}
               onPageChange={setRunnersPage}
             />
           </TabsContent>
@@ -526,7 +541,7 @@ export function OperationsPage() {
             </CardContent>
             <TablePagination
               page={sessionsPage}
-              totalPages={pageCount(sessionTotal, PAGE_SIZE)}
+              totalPages={sessionPages}
               onPageChange={setSessionsPage}
             />
           </TabsContent>

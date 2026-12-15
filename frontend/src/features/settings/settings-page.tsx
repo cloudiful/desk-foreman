@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { SettingsSection, FormField } from '@cloudiful/ui/form'
 import {
   Select,
   SelectContent,
@@ -12,26 +13,29 @@ export function SettingsPage() {
   const { t, i18n } = useTranslation()
   return (
     <div className="max-w-lg space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <span id="language-label" className="text-sm font-medium">
-          {t('shell.language')}
-        </span>
-        <Select
-          value={i18n.language}
-          onValueChange={(value) => setLocale(value as Locale)}
-        >
-          <SelectTrigger aria-labelledby="language-label" className="w-48">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {SUPPORTED_LOCALES.map((locale) => (
-              <SelectItem key={locale} value={locale}>
-                {t(`shell.languages.${locale === 'en-US' ? 'enUS' : 'zhCN'}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <SettingsSection>
+        <FormField layout="row" htmlFor="language" label={t('shell.language')}>
+          <Select
+            value={i18n.language}
+            onValueChange={(value) => setLocale(value as Locale)}
+          >
+            <SelectTrigger
+              id="language"
+              aria-label={t('shell.language')}
+              className="w-full max-w-48"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SUPPORTED_LOCALES.map((locale) => (
+                <SelectItem key={locale} value={locale}>
+                  {t(`shell.languages.${locale === 'en-US' ? 'enUS' : 'zhCN'}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </FormField>
+      </SettingsSection>
     </div>
   )
 }

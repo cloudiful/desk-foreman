@@ -1,6 +1,6 @@
+import { FormField } from '@cloudiful/ui/form'
 import { useForm } from '@tanstack/react-form'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CircleAlert } from 'lucide-react'
 import { useEffect, useRef, useState, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -19,23 +19,10 @@ import {
   useSensitiveMutation,
 } from '@/lib/sensitive-mutation'
 import { useSession } from '@/features/auth/session-context'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Alert } from '@cloudiful/ui/feedback'
 import { Button, Input } from '@cloudiful/ui/controls'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from '@/components/ui/field'
+import { Dialog } from '@cloudiful/ui/overlay'
+import { FieldGroup } from '@/components/ui/field'
 import { Switch } from '@/components/ui/switch'
 
 const DEFAULT_ENDPOINT = 'http://desk-foreman-runner-manager:3001'
@@ -50,7 +37,7 @@ interface RunnerManagerFormDialogProps {
   manager: RunnerManagerResponse | null
   onCreatedToken: (token: string) => void
   onOpenChange: (open: boolean) => void
-  onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus']
+  onCloseAutoFocus?: ComponentProps<typeof Dialog>['onCloseAutoFocus']
 }
 
 export function RunnerManagerFormDialog({
@@ -170,347 +157,11 @@ export function RunnerManagerFormDialog({
       onOpenChange={(next) => {
         if (!next) close()
       }}
-    >
-      <DialogContent
-        onCloseAutoFocus={onCloseAutoFocus}
-        className="max-h-[90vh] overflow-y-auto sm:max-w-3xl"
-      >
-        <DialogHeader>
-          <DialogTitle>
-            {isEdit
-              ? t('runnerManagers.drawer.editTitle')
-              : t('runnerManagers.drawer.createTitle')}
-          </DialogTitle>
-          <DialogDescription>
-            {isEdit
-              ? t('runnerManagers.drawer.editDescription')
-              : t('runnerManagers.drawer.createDescription')}
-          </DialogDescription>
-        </DialogHeader>
 
-        <form
-          id="runner-manager-form"
-          className="space-y-6"
-          onSubmit={(event) => {
-            event.preventDefault()
-            event.stopPropagation()
-            submittingRef.current = true
-            void form.handleSubmit().finally(() => {
-              submittingRef.current = false
-            })
-          }}
-        >
-          <div className="space-y-4">
-            <div className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              {t('runnerManagers.sections.connection')}
-            </div>
-            <FieldGroup>
-              <form.Field
-                name="name"
-                validators={{
-                  onBlur: ({ value }) =>
-                    value.trim()
-                      ? undefined
-                      : t('runnerManagers.validation.nameRequired'),
-                  onSubmit: ({ value }) =>
-                    value.trim()
-                      ? undefined
-                      : t('runnerManagers.validation.nameRequired'),
-                }}
-              >
-                {(field) => (
-                  <Field
-                    data-invalid={Boolean(firstError(field.state.meta.errors))}
-                  >
-                    <FieldLabel htmlFor="runner-manager-name">
-                      {t('runnerManagers.fields.name')}
-                    </FieldLabel>
-                    <Input
-                      className="w-full"
-                      id="runner-manager-name"
-                      name="name"
-                      autoComplete="off"
-                      disabled={isEdit}
-                      placeholder={t('runnerManagers.placeholders.name')}
-                      value={field.state.value}
-                      aria-invalid={
-                        firstError(field.state.meta.errors) ? true : undefined
-                      }
-                      onChange={(event) =>
-                        field.handleChange(event.target.value)
-                      }
-                      onBlur={field.handleBlur}
-                    />
-                    <FieldError>
-                      {firstError(field.state.meta.errors)}
-                    </FieldError>
-                  </Field>
-                )}
-              </form.Field>
-
-              <form.Field
-                name="endpoint"
-                validators={{
-                  onBlur: ({ value }) =>
-                    value.trim()
-                      ? undefined
-                      : t('runnerManagers.validation.endpointRequired'),
-                  onSubmit: ({ value }) =>
-                    value.trim()
-                      ? undefined
-                      : t('runnerManagers.validation.endpointRequired'),
-                }}
-              >
-                {(field) => (
-                  <Field
-                    data-invalid={Boolean(firstError(field.state.meta.errors))}
-                  >
-                    <FieldLabel htmlFor="runner-manager-endpoint">
-                      {t('runnerManagers.fields.endpoint')}
-                    </FieldLabel>
-                    <Input
-                      className="w-full"
-                      id="runner-manager-endpoint"
-                      name="endpoint"
-                      autoComplete="off"
-                      placeholder={t('runnerManagers.placeholders.endpoint')}
-                      value={field.state.value}
-                      aria-invalid={
-                        firstError(field.state.meta.errors) ? true : undefined
-                      }
-                      onChange={(event) =>
-                        field.handleChange(event.target.value)
-                      }
-                      onBlur={field.handleBlur}
-                    />
-                    <FieldError>
-                      {firstError(field.state.meta.errors)}
-                    </FieldError>
-                  </Field>
-                )}
-              </form.Field>
-
-              <form.Field name="host_workspace_root">
-                {(field) => (
-                  <Field>
-                    <FieldLabel htmlFor="runner-manager-host-root">
-                      {t('runnerManagers.fields.hostWorkspaceRoot')}
-                    </FieldLabel>
-                    <Input
-                      className="w-full"
-                      id="runner-manager-host-root"
-                      name="host_workspace_root"
-                      autoComplete="off"
-                      placeholder={t(
-                        'runnerManagers.placeholders.hostWorkspaceRoot',
-                      )}
-                      value={field.state.value}
-                      onChange={(event) =>
-                        field.handleChange(event.target.value)
-                      }
-                    />
-                    <FieldDescription>
-                      {t('runnerManagers.hints.hostWorkspaceRoot')}
-                    </FieldDescription>
-                  </Field>
-                )}
-              </form.Field>
-
-              {!isEdit ? (
-                <form.Field name="access_token">
-                  {(field) => (
-                    <Field>
-                      <FieldLabel htmlFor="runner-manager-token">
-                        {t('runnerManagers.fields.existingToken')}
-                      </FieldLabel>
-                      <Input
-                        className="w-full"
-                        id="runner-manager-token"
-                        name="access_token"
-                        type="password"
-                        autoComplete="off"
-                        placeholder={t(
-                          'runnerManagers.placeholders.existingToken',
-                        )}
-                        value={field.state.value}
-                        onChange={(event) =>
-                          field.handleChange(event.target.value)
-                        }
-                      />
-                      <FieldDescription>
-                        {t('runnerManagers.hints.existingToken')}
-                      </FieldDescription>
-                    </Field>
-                  )}
-                </form.Field>
-              ) : null}
-
-              {isEdit ? (
-                <form.Field name="enabled">
-                  {(field) => (
-                    <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
-                      <div>
-                        <div className="text-sm font-medium">
-                          {t('runnerManagers.fields.enabled')}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {t('runnerManagers.hints.enabled')}
-                        </div>
-                      </div>
-                      <Switch
-                        checked={field.state.value}
-                        aria-label={t('runnerManagers.fields.enabled')}
-                        onCheckedChange={field.handleChange}
-                      />
-                    </div>
-                  )}
-                </form.Field>
-              ) : null}
-            </FieldGroup>
-          </div>
-
-          <div className="space-y-4">
-            <div className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              {t('runnerManagers.sections.container')}
-            </div>
-            <FieldGroup>
-              <form.Field name="image">
-                {(field) => (
-                  <Field>
-                    <FieldLabel htmlFor="runner-manager-image">
-                      {t('runnerManagers.fields.runnerImage')}
-                    </FieldLabel>
-                    <Input
-                      className="w-full"
-                      id="runner-manager-image"
-                      name="image"
-                      autoComplete="off"
-                      placeholder={t('runnerManagers.placeholders.runnerImage')}
-                      value={field.state.value}
-                      onChange={(event) =>
-                        field.handleChange(event.target.value)
-                      }
-                    />
-                  </Field>
-                )}
-              </form.Field>
-
-              <form.Field name="network_enabled">
-                {(field) => (
-                  <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
-                    <div>
-                      <div className="text-sm font-medium">
-                        {t('runnerManagers.fields.networkAccess')}
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {t('runnerManagers.hints.networkAccess')}
-                      </div>
-                    </div>
-                    <Switch
-                      checked={field.state.value}
-                      aria-label={t('runnerManagers.fields.networkAccess')}
-                      onCheckedChange={field.handleChange}
-                    />
-                  </div>
-                )}
-              </form.Field>
-              <p className="text-xs text-muted-foreground">
-                {t('runnerManagers.hints.imageAndNetwork')}
-              </p>
-            </FieldGroup>
-          </div>
-
-          <div className="space-y-4">
-            <div className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              {t('runnerManagers.sections.resourceLimits')}
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {(
-                [
-                  ['max_sessions', 'maxSessions', '1'],
-                  ['max_output_bytes', 'maxOutput', '0'],
-                  ['max_timeout_ms', 'maxTimeout', '0'],
-                  ['pids_limit', 'pidLimit', '0'],
-                ] as const
-              ).map(([name, label, min]) => (
-                <form.Field key={name} name={name}>
-                  {(field) => (
-                    <Field>
-                      <FieldLabel htmlFor={`runner-manager-${name}`}>
-                        {t(`runnerManagers.fields.${label}`)}
-                      </FieldLabel>
-                      <Input
-                        className="w-full"
-                        id={`runner-manager-${name}`}
-                        name={name}
-                        type="number"
-                        min={min}
-                        value={field.state.value}
-                        onChange={(event) =>
-                          field.handleChange(event.target.value)
-                        }
-                      />
-                    </Field>
-                  )}
-                </form.Field>
-              ))}
-
-              <form.Field name="memory_limit">
-                {(field) => (
-                  <Field>
-                    <FieldLabel htmlFor="runner-manager-memory">
-                      {t('runnerManagers.fields.memoryLimit')}
-                    </FieldLabel>
-                    <Input
-                      className="w-full"
-                      id="runner-manager-memory"
-                      name="memory_limit"
-                      autoComplete="off"
-                      placeholder={t('runnerManagers.placeholders.memoryLimit')}
-                      value={field.state.value}
-                      onChange={(event) =>
-                        field.handleChange(event.target.value)
-                      }
-                    />
-                  </Field>
-                )}
-              </form.Field>
-
-              <form.Field name="cpu_limit">
-                {(field) => (
-                  <Field>
-                    <FieldLabel htmlFor="runner-manager-cpu">
-                      {t('runnerManagers.fields.cpuLimit')}
-                    </FieldLabel>
-                    <Input
-                      className="w-full"
-                      id="runner-manager-cpu"
-                      name="cpu_limit"
-                      autoComplete="off"
-                      placeholder={t('runnerManagers.placeholders.cpuLimit')}
-                      value={field.state.value}
-                      onChange={(event) =>
-                        field.handleChange(event.target.value)
-                      }
-                    />
-                  </Field>
-                )}
-              </form.Field>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {t('runnerManagers.hints.limits')}
-            </p>
-          </div>
-
-          {serverError ? (
-            <Alert variant="destructive">
-              <CircleAlert aria-hidden="true" />
-              <AlertDescription>{serverError}</AlertDescription>
-            </Alert>
-          ) : null}
-        </form>
-
-        <DialogFooter>
+      onCloseAutoFocus={onCloseAutoFocus}
+      className="w-3xl"
+      footer={
+        <>
           <Button
             type="button"
             variant="outline"
@@ -534,8 +185,344 @@ export function RunnerManagerFormDialog({
               </Button>
             )}
           </form.Subscribe>
-        </DialogFooter>
-      </DialogContent>
+        </>
+      }
+      closeLabel={t('shared.confirm.close')}
+      title={
+        isEdit
+          ? t('runnerManagers.drawer.editTitle')
+          : t('runnerManagers.drawer.createTitle')
+      }
+      description={
+        isEdit
+          ? t('runnerManagers.drawer.editDescription')
+          : t('runnerManagers.drawer.createDescription')
+      }
+    >
+      <form
+        id="runner-manager-form"
+        className="space-y-6"
+        onSubmit={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          submittingRef.current = true
+          void form.handleSubmit().finally(() => {
+            submittingRef.current = false
+          })
+        }}
+      >
+        <div className="space-y-4">
+          <div className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            {t('runnerManagers.sections.connection')}
+          </div>
+          <FieldGroup>
+            <form.Field
+              name="name"
+              validators={{
+                onBlur: ({ value }) =>
+                  value.trim()
+                    ? undefined
+                    : t('runnerManagers.validation.nameRequired'),
+                onSubmit: ({ value }) =>
+                  value.trim()
+                    ? undefined
+                    : t('runnerManagers.validation.nameRequired'),
+              }}
+            >
+              {(field) => (
+                <FormField
+                  htmlFor="runner-manager-name"
+                  label={t('runnerManagers.fields.name')}
+                  error={
+                    firstError(field.state.meta.errors) && (
+                      <span role="alert">
+                        {firstError(field.state.meta.errors)}
+                      </span>
+                    )
+                  }
+                  errorId="runner-manager-name-error"
+                >
+                  <Input
+                    className="w-full"
+                    id="runner-manager-name"
+                    aria-describedby={
+                      firstError(field.state.meta.errors)
+                        ? 'runner-manager-name-error'
+                        : undefined
+                    }
+                    name="name"
+                    autoComplete="off"
+                    disabled={isEdit}
+                    placeholder={t('runnerManagers.placeholders.name')}
+                    value={field.state.value}
+                    aria-invalid={
+                      firstError(field.state.meta.errors) ? true : undefined
+                    }
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    onBlur={field.handleBlur}
+                  />
+                </FormField>
+              )}
+            </form.Field>
+
+            <form.Field
+              name="endpoint"
+              validators={{
+                onBlur: ({ value }) =>
+                  value.trim()
+                    ? undefined
+                    : t('runnerManagers.validation.endpointRequired'),
+                onSubmit: ({ value }) =>
+                  value.trim()
+                    ? undefined
+                    : t('runnerManagers.validation.endpointRequired'),
+              }}
+            >
+              {(field) => (
+                <FormField
+                  htmlFor="runner-manager-endpoint"
+                  label={t('runnerManagers.fields.endpoint')}
+                  error={
+                    firstError(field.state.meta.errors) && (
+                      <span role="alert">
+                        {firstError(field.state.meta.errors)}
+                      </span>
+                    )
+                  }
+                  errorId="runner-manager-endpoint-error"
+                >
+                  <Input
+                    className="w-full"
+                    id="runner-manager-endpoint"
+                    aria-describedby={
+                      firstError(field.state.meta.errors)
+                        ? 'runner-manager-endpoint-error'
+                        : undefined
+                    }
+                    name="endpoint"
+                    autoComplete="off"
+                    placeholder={t('runnerManagers.placeholders.endpoint')}
+                    value={field.state.value}
+                    aria-invalid={
+                      firstError(field.state.meta.errors) ? true : undefined
+                    }
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    onBlur={field.handleBlur}
+                  />
+                </FormField>
+              )}
+            </form.Field>
+
+            <form.Field name="host_workspace_root">
+              {(field) => (
+                <FormField
+                  htmlFor="runner-manager-host-root"
+                  label={t('runnerManagers.fields.hostWorkspaceRoot')}
+                  hint={t('runnerManagers.hints.hostWorkspaceRoot')}
+                  hintId="runner-manager-host-root-hint"
+                >
+                  <Input
+                    className="w-full"
+                    id="runner-manager-host-root"
+                    aria-describedby="runner-manager-host-root-hint"
+                    name="host_workspace_root"
+                    autoComplete="off"
+                    placeholder={t(
+                      'runnerManagers.placeholders.hostWorkspaceRoot',
+                    )}
+                    value={field.state.value}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                  />
+                </FormField>
+              )}
+            </form.Field>
+
+            {!isEdit ? (
+              <form.Field name="access_token">
+                {(field) => (
+                  <FormField
+                    htmlFor="runner-manager-token"
+                    label={t('runnerManagers.fields.existingToken')}
+                    hint={t('runnerManagers.hints.existingToken')}
+                    hintId="runner-manager-token-hint"
+                  >
+                    <Input
+                      className="w-full"
+                      id="runner-manager-token"
+                      aria-describedby="runner-manager-token-hint"
+                      name="access_token"
+                      type="password"
+                      autoComplete="off"
+                      placeholder={t(
+                        'runnerManagers.placeholders.existingToken',
+                      )}
+                      value={field.state.value}
+                      onChange={(event) =>
+                        field.handleChange(event.target.value)
+                      }
+                    />
+                  </FormField>
+                )}
+              </form.Field>
+            ) : null}
+
+            {isEdit ? (
+              <form.Field name="enabled">
+                {(field) => (
+                  <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+                    <div>
+                      <div className="text-sm font-medium">
+                        {t('runnerManagers.fields.enabled')}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {t('runnerManagers.hints.enabled')}
+                      </div>
+                    </div>
+                    <Switch
+                      checked={field.state.value}
+                      aria-label={t('runnerManagers.fields.enabled')}
+                      onCheckedChange={field.handleChange}
+                    />
+                  </div>
+                )}
+              </form.Field>
+            ) : null}
+          </FieldGroup>
+        </div>
+
+        <div className="space-y-4">
+          <div className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            {t('runnerManagers.sections.container')}
+          </div>
+          <FieldGroup>
+            <form.Field name="image">
+              {(field) => (
+                <FormField
+                  htmlFor="runner-manager-image"
+                  label={t('runnerManagers.fields.runnerImage')}
+                >
+                  <Input
+                    className="w-full"
+                    id="runner-manager-image"
+                    name="image"
+                    autoComplete="off"
+                    placeholder={t('runnerManagers.placeholders.runnerImage')}
+                    value={field.state.value}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                  />
+                </FormField>
+              )}
+            </form.Field>
+
+            <form.Field name="network_enabled">
+              {(field) => (
+                <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+                  <div>
+                    <div className="text-sm font-medium">
+                      {t('runnerManagers.fields.networkAccess')}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {t('runnerManagers.hints.networkAccess')}
+                    </div>
+                  </div>
+                  <Switch
+                    checked={field.state.value}
+                    aria-label={t('runnerManagers.fields.networkAccess')}
+                    onCheckedChange={field.handleChange}
+                  />
+                </div>
+              )}
+            </form.Field>
+            <p className="text-xs text-muted-foreground">
+              {t('runnerManagers.hints.imageAndNetwork')}
+            </p>
+          </FieldGroup>
+        </div>
+
+        <div className="space-y-4">
+          <div className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            {t('runnerManagers.sections.resourceLimits')}
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {(
+              [
+                ['max_sessions', 'maxSessions', '1'],
+                ['max_output_bytes', 'maxOutput', '0'],
+                ['max_timeout_ms', 'maxTimeout', '0'],
+                ['pids_limit', 'pidLimit', '0'],
+              ] as const
+            ).map(([name, label, min]) => (
+              <form.Field key={name} name={name}>
+                {(field) => (
+                  <FormField
+                    htmlFor={`runner-manager-${name}`}
+                    label={t(`runnerManagers.fields.${label}`)}
+                  >
+                    <Input
+                      className="w-full"
+                      id={`runner-manager-${name}`}
+                      name={name}
+                      type="number"
+                      min={min}
+                      value={field.state.value}
+                      onChange={(event) =>
+                        field.handleChange(event.target.value)
+                      }
+                    />
+                  </FormField>
+                )}
+              </form.Field>
+            ))}
+
+            <form.Field name="memory_limit">
+              {(field) => (
+                <FormField
+                  htmlFor="runner-manager-memory"
+                  label={t('runnerManagers.fields.memoryLimit')}
+                >
+                  <Input
+                    className="w-full"
+                    id="runner-manager-memory"
+                    name="memory_limit"
+                    autoComplete="off"
+                    placeholder={t('runnerManagers.placeholders.memoryLimit')}
+                    value={field.state.value}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                  />
+                </FormField>
+              )}
+            </form.Field>
+
+            <form.Field name="cpu_limit">
+              {(field) => (
+                <FormField
+                  htmlFor="runner-manager-cpu"
+                  label={t('runnerManagers.fields.cpuLimit')}
+                >
+                  <Input
+                    className="w-full"
+                    id="runner-manager-cpu"
+                    name="cpu_limit"
+                    autoComplete="off"
+                    placeholder={t('runnerManagers.placeholders.cpuLimit')}
+                    value={field.state.value}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                  />
+                </FormField>
+              )}
+            </form.Field>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {t('runnerManagers.hints.limits')}
+          </p>
+        </div>
+
+        {serverError ? (
+          <Alert density="compact" tone="danger">
+            {serverError}
+          </Alert>
+        ) : null}
+      </form>
     </Dialog>
   )
 }

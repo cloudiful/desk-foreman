@@ -6,8 +6,7 @@ import {
 } from '@tanstack/react-table'
 import { DataTableView, type DataTableRowWrapper } from '@cloudiful/ui/table'
 import { useTranslation } from 'react-i18next'
-import { EmptyState } from '@/components/empty-state'
-import { Skeleton } from '@cloudiful/ui/controls'
+import { EmptyState, LoadingState } from '@cloudiful/ui/feedback'
 
 const dataTableFeatures = tableFeatures({})
 export type DataTableColumn<TData extends RowData> = ColumnDef<
@@ -59,23 +58,13 @@ export function DataTable<TData extends RowData>({
       busy={loading}
       headerProps={() => ({ className: 'whitespace-nowrap' })}
       cellProps={() => ({ className: 'whitespace-nowrap' })}
+      loadingContent={
+        <LoadingState>{t('shared.dataTable.loading')}</LoadingState>
+      }
       emptyContent={
-        loading ? (
-          <div className="space-y-4">
-            {Array.from({ length: 3 }, (_, index) => (
-              <div key={index} className="flex gap-4">
-                {columns.map((_, cellIndex) => (
-                  <Skeleton key={cellIndex} className="h-4 w-full" />
-                ))}
-              </div>
-            ))}
-          </div>
-        ) : (
-          <EmptyState
-            title={emptyTitle ?? t('shared.empty.noData')}
-            description={emptyDescription}
-          />
-        )
+        <EmptyState title={emptyTitle ?? t('shared.empty.noData')}>
+          {emptyDescription}
+        </EmptyState>
       }
     />
   )
