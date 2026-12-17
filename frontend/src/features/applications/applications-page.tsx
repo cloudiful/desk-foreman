@@ -35,7 +35,7 @@ import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
 import { TablePagination } from '@/components/table-pagination'
 import { Badge, Button, Input } from '@cloudiful/ui/controls'
-import { Card, CardContent } from '@/components/ui/card'
+import { ListLayout } from '@cloudiful/ui/table'
 import {
   Select,
   SelectContent,
@@ -246,7 +246,7 @@ export function ApplicationsPage() {
   ]
 
   return (
-    <div className="space-y-6">
+    <>
       <PageHeader
         actions={
           <>
@@ -275,101 +275,104 @@ export function ApplicationsPage() {
         }
       />
 
-      <Card>
-        <FilterBar
-          className="p-4"
-          label={t('applications.filters.label')}
-          actions={
-            <span className="text-sm text-muted-foreground">
-              {t('applications.count', { total })}
-            </span>
-          }
-        >
-          <Input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t('applications.searchPlaceholder')}
-            aria-label={t('applications.searchPlaceholder')}
-            className="w-full md:max-w-xs"
-          />
-          <Select
-            value={statusFilter}
-            onValueChange={(value) => setStatusFilter(value as StatusFilter)}
+      <ListLayout
+        toolbar={
+          <FilterBar
+            label={t('applications.filters.label')}
+            actions={
+              <span className="text-sm text-muted-foreground">
+                {t('applications.count', { total })}
+              </span>
+            }
           >
-            <SelectTrigger
-              className="w-36"
-              aria-label={t('applications.filters.allStatuses')}
+            <Input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={t('applications.searchPlaceholder')}
+              aria-label={t('applications.searchPlaceholder')}
+              className="w-full md:max-w-xs"
+            />
+            <Select
+              value={statusFilter}
+              onValueChange={(value) => setStatusFilter(value as StatusFilter)}
             >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">
-                {t('applications.filters.allStatuses')}
-              </SelectItem>
-              <SelectItem value="active">
-                {t('applications.filters.active')}
-              </SelectItem>
-              <SelectItem value="inactive">
-                {t('applications.filters.inactive')}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </FilterBar>
-
-        <CardContent className="p-0">
-          {applicationsQuery.error ? (
-            <div className="p-4">
-              <ErrorAlert
-                error={errorMessage(
-                  applicationsQuery.error,
-                  t('applications.errors.load'),
-                )}
-                onRetry={() => void applicationsQuery.refetch()}
-              />
-            </div>
-          ) : (
-            <ApplicationActions value={dropdown}>
-              <DataTable
-                wrapRow={(row, element) => (
-                  <ContextMenu>
-                    <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
-                    <ContextMenuPortal>
-                      <ContextMenuContent
-                        data-theme="dark"
-                        onClick={(event) => event.stopPropagation()}
-                        onContextMenu={(event) => event.stopPropagation()}
-                      >
-                        {commands(row, true)}
-                      </ContextMenuContent>
-                    </ContextMenuPortal>
-                  </ContextMenu>
-                )}
-                columns={columns}
-                data={rows}
-                getRowId={(row) => String(row.application_id)}
-                loading={applicationsQuery.isPending}
-                emptyTitle={
-                  search
-                    ? t('applications.empty.matchingTitle')
-                    : t('applications.empty.title')
-                }
-                emptyDescription={
-                  search
-                    ? t('applications.empty.searchDescription')
-                    : t('applications.empty.description')
-                }
-                caption={t('applications.table.application')}
-              />
-            </ApplicationActions>
-          )}
-        </CardContent>
-
-        <TablePagination
-          page={page}
-          totalPages={totalPages}
-          onPageChange={setPage}
-        />
-      </Card>
+              <SelectTrigger
+                className="w-36"
+                aria-label={t('applications.filters.allStatuses')}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">
+                  {t('applications.filters.allStatuses')}
+                </SelectItem>
+                <SelectItem value="active">
+                  {t('applications.filters.active')}
+                </SelectItem>
+                <SelectItem value="inactive">
+                  {t('applications.filters.inactive')}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </FilterBar>
+        }
+        pagination={
+          <TablePagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+          />
+        }
+      >
+        {applicationsQuery.error ? (
+          <div className="p-4">
+            <ErrorAlert
+              error={errorMessage(
+                applicationsQuery.error,
+                t('applications.errors.load'),
+              )}
+              onRetry={() => void applicationsQuery.refetch()}
+            />
+          </div>
+        ) : (
+          <ApplicationActions value={dropdown}>
+            <DataTable
+              fill
+              page={page}
+              pageSize={PAGE_SIZE}
+              wrapRow={(row, element) => (
+                <ContextMenu>
+                  <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
+                  <ContextMenuPortal>
+                    <ContextMenuContent
+                      data-theme="dark"
+                      onClick={(event) => event.stopPropagation()}
+                      onContextMenu={(event) => event.stopPropagation()}
+                    >
+                      {commands(row, true)}
+                    </ContextMenuContent>
+                  </ContextMenuPortal>
+                </ContextMenu>
+              )}
+              columns={columns}
+              data={rows}
+              getRowId={(row) => String(row.application_id)}
+              loading={applicationsQuery.isPending}
+              emptyTitle={
+                search
+                  ? t('applications.empty.matchingTitle')
+                  : t('applications.empty.title')
+              }
+              emptyDescription={
+                search
+                  ? t('applications.empty.searchDescription')
+                  : t('applications.empty.description')
+              }
+              caption={t('applications.table.application')}
+            />
+          </ApplicationActions>
+        )}
+      </ListLayout>
 
       {formTarget !== undefined ? (
         <ApplicationFormDialog
@@ -392,6 +395,6 @@ export function ApplicationsPage() {
           }}
         />
       ) : null}
-    </div>
+    </>
   )
 }

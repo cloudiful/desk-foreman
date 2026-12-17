@@ -31,7 +31,7 @@ import { ErrorAlert } from '@/components/error-alert'
 import { PageHeader } from '@/components/page-header'
 import { TablePagination } from '@/components/table-pagination'
 import { Badge, Button, Input } from '@cloudiful/ui/controls'
-import { Card, CardContent } from '@/components/ui/card'
+import { ListLayout } from '@cloudiful/ui/table'
 import {
   Select,
   SelectContent,
@@ -227,7 +227,7 @@ export function AuditPage() {
   )
 
   return (
-    <div className="space-y-6">
+    <>
       <PageHeader
         actions={
           <Button
@@ -241,93 +241,97 @@ export function AuditPage() {
         }
       />
 
-      <Card>
-        <div className="flex flex-col gap-3 border-b p-4 md:flex-row md:items-center">
-          <Input
-            value={actionFilter}
-            onChange={(event) => setActionFilter(event.target.value)}
-            placeholder={t('audit.filterPlaceholder')}
-            aria-label={t('audit.filterPlaceholder')}
-            className="w-full md:max-w-sm"
-          />
-          <Select
-            value={statusFilter}
-            onValueChange={(value) => setStatusFilter(value as OutcomeFilter)}
-          >
-            <SelectTrigger
-              className="w-36"
-              aria-label={t('audit.outcomes.all')}
+      <ListLayout
+        toolbar={
+          <div className="flex flex-col gap-3 md:flex-row md:items-center">
+            <Input
+              value={actionFilter}
+              onChange={(event) => setActionFilter(event.target.value)}
+              placeholder={t('audit.filterPlaceholder')}
+              aria-label={t('audit.filterPlaceholder')}
+              className="w-full md:max-w-sm"
+            />
+            <Select
+              value={statusFilter}
+              onValueChange={(value) => setStatusFilter(value as OutcomeFilter)}
             >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t('audit.outcomes.all')}</SelectItem>
-              <SelectItem value="success">
-                {t('audit.outcomes.success')}
-              </SelectItem>
-              <SelectItem value="failure">
-                {t('audit.outcomes.failure')}
-              </SelectItem>
-              <SelectItem value="unknown">
-                {t('audit.outcomes.unknown')}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <span className="ml-auto text-sm text-muted-foreground">
-            {t('audit.eventsCount', { shown: rows.length, total })}
-          </span>
-        </div>
-
-        <CardContent className="p-0">
-          {auditQuery.error ? (
-            <div className="p-4">
-              <ErrorAlert
-                error={errorMessage(auditQuery.error, t('audit.errors.load'))}
-                onRetry={() => void auditQuery.refetch()}
-              />
-            </div>
-          ) : (
-            <AuditActions value={dropdown}>
-              <DataTable
-                wrapRow={(row, element) => (
-                  <ContextMenu>
-                    <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
-                    <ContextMenuPortal>
-                      <ContextMenuContent
-                        data-theme="dark"
-                        onClick={(event) => event.stopPropagation()}
-                        onContextMenu={(event) => event.stopPropagation()}
-                      >
-                        {commands(row, true)}
-                      </ContextMenuContent>
-                    </ContextMenuPortal>
-                  </ContextMenu>
-                )}
-                columns={columns}
-                data={rows}
-                getRowId={(row) => String(row.audit_id)}
-                loading={auditQuery.isPending}
-                emptyTitle={t('audit.noEvents')}
-                emptyDescription={t('audit.noEventsDescription')}
-                caption={t('audit.detailTitle')}
-              />
-            </AuditActions>
-          )}
-        </CardContent>
-
-        <TablePagination
-          pageSize={AUDIT_PAGE_SIZE}
-          page={page}
-          totalPages={totalPages}
-          onPageChange={setPage}
-        />
-      </Card>
+              <SelectTrigger
+                className="w-36"
+                aria-label={t('audit.outcomes.all')}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t('audit.outcomes.all')}</SelectItem>
+                <SelectItem value="success">
+                  {t('audit.outcomes.success')}
+                </SelectItem>
+                <SelectItem value="failure">
+                  {t('audit.outcomes.failure')}
+                </SelectItem>
+                <SelectItem value="unknown">
+                  {t('audit.outcomes.unknown')}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            <span className="ml-auto text-sm text-muted-foreground">
+              {t('audit.eventsCount', { shown: rows.length, total })}
+            </span>
+          </div>
+        }
+        pagination={
+          <TablePagination
+            page={page}
+            pageSize={AUDIT_PAGE_SIZE}
+            totalPages={totalPages}
+            onPageChange={setPage}
+          />
+        }
+      >
+        {auditQuery.error ? (
+          <div className="p-4">
+            <ErrorAlert
+              error={errorMessage(auditQuery.error, t('audit.errors.load'))}
+              onRetry={() => void auditQuery.refetch()}
+            />
+          </div>
+        ) : (
+          <AuditActions value={dropdown}>
+            <DataTable
+              fill
+              page={page}
+              pageSize={AUDIT_PAGE_SIZE}
+              wrapRow={(row, element) => (
+                <ContextMenu>
+                  <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
+                  <ContextMenuPortal>
+                    <ContextMenuContent
+                      data-theme="dark"
+                      onClick={(event) => event.stopPropagation()}
+                      onContextMenu={(event) => event.stopPropagation()}
+                    >
+                      {commands(row, true)}
+                    </ContextMenuContent>
+                  </ContextMenuPortal>
+                </ContextMenu>
+              )}
+              columns={columns}
+              data={rows}
+              getRowId={(row) => String(row.audit_id)}
+              loading={auditQuery.isPending}
+              emptyTitle={t('audit.noEvents')}
+              emptyDescription={t('audit.noEventsDescription')}
+              caption={t('audit.detailTitle')}
+            />
+          </AuditActions>
+        )}
+      </ListLayout>
 
       <AuditDetailDialog
         onCloseAutoFocus={restoreMenuFocus}
         event={detail}
         onClose={() => setDetail(null)}
       />
-    </div>
+    </>
   )
 }

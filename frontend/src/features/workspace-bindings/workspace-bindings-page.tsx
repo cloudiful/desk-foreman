@@ -41,7 +41,7 @@ import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
 import { TablePagination } from '@/components/table-pagination'
 import { Button, Input } from '@cloudiful/ui/controls'
-import { Card, CardContent } from '@/components/ui/card'
+import { ListLayout } from '@cloudiful/ui/table'
 import {
   Select,
   SelectContent,
@@ -345,7 +345,7 @@ export function WorkspaceBindingsPage() {
   const pending = archiveBinding.isPending || restoreBinding.isPending
 
   return (
-    <div className="space-y-6">
+    <>
       <PageHeader
         actions={
           <Button
@@ -360,144 +360,147 @@ export function WorkspaceBindingsPage() {
         }
       />
 
-      <Card>
-        <FilterBar
-          className="p-4"
-          label={t('workspaceBindings.filters.label')}
-          actions={
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setApplicationId('')
-                setExternalUserId('')
-                setWorkspaceKey('')
-                setLifecycleFilter('all')
-                setPage(1)
-              }}
-            >
-              {t('workspaceBindings.filters.reset')}
-            </Button>
-          }
-          advanced={{
-            label: t('workspaceBindings.filters.advanced'),
-            expanded: advancedExpanded,
-            onExpandedChange: setAdvancedExpanded,
-            appliedCount:
-              Number(Boolean(debouncedExternalUserId.trim())) +
-              Number(Boolean(debouncedWorkspaceKey.trim())),
-            appliedCountLabel: (count) =>
-              t('workspaceBindings.filters.appliedCount', { count }),
-            content: (
-              <div className="flex flex-wrap gap-3">
-                <Input
-                  value={externalUserId}
-                  onChange={(event) => setExternalUserId(event.target.value)}
-                  placeholder={t('workspaceBindings.filters.externalUserId')}
-                  aria-label={t('workspaceBindings.filters.externalUserId')}
-                  className="w-full md:max-w-xs"
-                />
-                <Input
-                  value={workspaceKey}
-                  onChange={(event) => setWorkspaceKey(event.target.value)}
-                  placeholder={t('workspaceBindings.filters.workspaceKey')}
-                  aria-label={t('workspaceBindings.filters.workspaceKey')}
-                  className="w-full md:max-w-xs"
-                />
-              </div>
-            ),
-          }}
-        >
-          <Input
-            value={applicationId}
-            onChange={(event) => setApplicationId(event.target.value)}
-            placeholder={t('workspaceBindings.filters.applicationId')}
-            aria-label={t('workspaceBindings.filters.applicationId')}
-            type="number"
-            className="w-32 sm:w-40"
-          />
-          <Select
-            value={lifecycleFilter}
-            onValueChange={(value) =>
-              setLifecycleFilter(value as LifecycleFilter)
+      <ListLayout
+        toolbar={
+          <FilterBar
+            label={t('workspaceBindings.filters.label')}
+            actions={
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setApplicationId('')
+                  setExternalUserId('')
+                  setWorkspaceKey('')
+                  setLifecycleFilter('all')
+                  setPage(1)
+                }}
+              >
+                {t('workspaceBindings.filters.reset')}
+              </Button>
             }
-          >
-            <SelectTrigger
-              className="w-36"
-              aria-label={t('workspaceBindings.filters.allStates')}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">
-                {t('workspaceBindings.filters.allStates')}
-              </SelectItem>
-              <SelectItem value="active">
-                {t('workspaceBindings.filters.active')}
-              </SelectItem>
-              <SelectItem value="archived">
-                {t('workspaceBindings.filters.archived')}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <Button
-            variant="secondary"
-            disabled={bindingsQuery.isFetching}
-            onClick={() => {
-              setPage(1)
-              void bindingsQuery.refetch()
+            advanced={{
+              label: t('workspaceBindings.filters.advanced'),
+              expanded: advancedExpanded,
+              onExpandedChange: setAdvancedExpanded,
+              appliedCount:
+                Number(Boolean(debouncedExternalUserId.trim())) +
+                Number(Boolean(debouncedWorkspaceKey.trim())),
+              appliedCountLabel: (count) =>
+                t('workspaceBindings.filters.appliedCount', { count }),
+              content: (
+                <div className="flex flex-wrap gap-3">
+                  <Input
+                    value={externalUserId}
+                    onChange={(event) => setExternalUserId(event.target.value)}
+                    placeholder={t('workspaceBindings.filters.externalUserId')}
+                    aria-label={t('workspaceBindings.filters.externalUserId')}
+                    className="w-full md:max-w-xs"
+                  />
+                  <Input
+                    value={workspaceKey}
+                    onChange={(event) => setWorkspaceKey(event.target.value)}
+                    placeholder={t('workspaceBindings.filters.workspaceKey')}
+                    aria-label={t('workspaceBindings.filters.workspaceKey')}
+                    className="w-full md:max-w-xs"
+                  />
+                </div>
+              ),
             }}
           >
-            {t('workspaceBindings.actions.apply')}
-          </Button>
-        </FilterBar>
-
-        <CardContent className="p-0">
-          {bindingsQuery.error ? (
-            <div className="p-4">
-              <ErrorAlert
-                error={errorMessage(
-                  bindingsQuery.error,
-                  t('workspaceBindings.errors.load'),
-                )}
-                onRetry={() => void bindingsQuery.refetch()}
-              />
-            </div>
-          ) : (
-            <BindingActions value={dropdown}>
-              <DataTable
-                wrapRow={(row, element) => (
-                  <ContextMenu>
-                    <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
-                    <ContextMenuPortal>
-                      <ContextMenuContent
-                        data-theme="dark"
-                        onClick={(event) => event.stopPropagation()}
-                        onContextMenu={(event) => event.stopPropagation()}
-                      >
-                        {commands(row, true)}
-                      </ContextMenuContent>
-                    </ContextMenuPortal>
-                  </ContextMenu>
-                )}
-                columns={columns}
-                data={rows}
-                getRowId={(row) => String(row.workspace_binding_id)}
-                loading={bindingsQuery.isPending}
-                emptyTitle={t('workspaceBindings.empty.title')}
-                emptyDescription={t('workspaceBindings.empty.description')}
-                caption={t('workspaceBindings.table.binding')}
-              />
-            </BindingActions>
-          )}
-        </CardContent>
-
-        <TablePagination
-          pageSize={BINDING_PAGE_SIZE}
-          page={page}
-          totalPages={totalPages}
-          onPageChange={setPage}
-        />
-      </Card>
+            <Input
+              value={applicationId}
+              onChange={(event) => setApplicationId(event.target.value)}
+              placeholder={t('workspaceBindings.filters.applicationId')}
+              aria-label={t('workspaceBindings.filters.applicationId')}
+              type="number"
+              className="w-32 sm:w-40"
+            />
+            <Select
+              value={lifecycleFilter}
+              onValueChange={(value) =>
+                setLifecycleFilter(value as LifecycleFilter)
+              }
+            >
+              <SelectTrigger
+                className="w-36"
+                aria-label={t('workspaceBindings.filters.allStates')}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">
+                  {t('workspaceBindings.filters.allStates')}
+                </SelectItem>
+                <SelectItem value="active">
+                  {t('workspaceBindings.filters.active')}
+                </SelectItem>
+                <SelectItem value="archived">
+                  {t('workspaceBindings.filters.archived')}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            <Button
+              variant="secondary"
+              disabled={bindingsQuery.isFetching}
+              onClick={() => {
+                setPage(1)
+                void bindingsQuery.refetch()
+              }}
+            >
+              {t('workspaceBindings.actions.apply')}
+            </Button>
+          </FilterBar>
+        }
+        pagination={
+          <TablePagination
+            page={page}
+            pageSize={BINDING_PAGE_SIZE}
+            totalPages={totalPages}
+            onPageChange={setPage}
+          />
+        }
+      >
+        {bindingsQuery.error ? (
+          <div className="p-4">
+            <ErrorAlert
+              error={errorMessage(
+                bindingsQuery.error,
+                t('workspaceBindings.errors.load'),
+              )}
+              onRetry={() => void bindingsQuery.refetch()}
+            />
+          </div>
+        ) : (
+          <BindingActions value={dropdown}>
+            <DataTable
+              fill
+              page={page}
+              pageSize={BINDING_PAGE_SIZE}
+              wrapRow={(row, element) => (
+                <ContextMenu>
+                  <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
+                  <ContextMenuPortal>
+                    <ContextMenuContent
+                      data-theme="dark"
+                      onClick={(event) => event.stopPropagation()}
+                      onContextMenu={(event) => event.stopPropagation()}
+                    >
+                      {commands(row, true)}
+                    </ContextMenuContent>
+                  </ContextMenuPortal>
+                </ContextMenu>
+              )}
+              columns={columns}
+              data={rows}
+              getRowId={(row) => String(row.workspace_binding_id)}
+              loading={bindingsQuery.isPending}
+              emptyTitle={t('workspaceBindings.empty.title')}
+              emptyDescription={t('workspaceBindings.empty.description')}
+              caption={t('workspaceBindings.table.binding')}
+            />
+          </BindingActions>
+        )}
+      </ListLayout>
 
       {upstreamsBinding ? (
         <WorkspaceGitUpstreamsDialog
@@ -545,6 +548,6 @@ export function WorkspaceBindingsPage() {
           if (!open && !pending) setActionTarget(null)
         }}
       />
-    </div>
+    </>
   )
 }
