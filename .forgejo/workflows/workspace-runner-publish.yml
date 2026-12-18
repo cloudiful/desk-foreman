@@ -21,7 +21,7 @@ jobs:
       builds: '[{"platform":"linux/amd64","runner":"aio"}]'
       dockerfile_mode: repository
       dockerfile: ./docker/forgejo-workspace-runner.Dockerfile
-      targets: '[{"target":"workspace-runner","image_suffix":"-workspace-runner","builder_name_prefix":"desk-foreman-workspace-runner"}]'
+      builder_name_prefix: desk-foreman-workspace-runner
+      image_repo: zot.cloud1ful.com/${{ github.repository }}-workspace-runner
       inline_cache_tag: latest-amd64
-      manifest_tag: ${{ github.ref == 'refs/heads/main' && 'latest' || github.ref_name }}
-      publish_latest: "false"
+      publish_dockerhub: true
