@@ -22,6 +22,6 @@ jobs:
       dockerfile_mode: repository
       dockerfile: ./docker/forgejo-workspace-runner.Dockerfile
       builder_name_prefix: desk-foreman-workspace-runner
-      image_repo: zot.cloud1ful.com/${{ github.repository }}-workspace-runner
+      image_suffix: -workspace-runner
       inline_cache_tag: latest-amd64
       publish_dockerhub: true

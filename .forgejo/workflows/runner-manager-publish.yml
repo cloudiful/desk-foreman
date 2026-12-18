@@ -21,7 +21,7 @@ jobs:
       builds: '[{"platform":"linux/amd64","runner":"aio"}]'
       dockerfile_mode: builtin
       builder_name_prefix: desk-foreman-runner-manager
-      image_repo: zot.cloud1ful.com/${{ github.repository }}-runner-manager
+      image_suffix: -runner-manager
       build_command: cargo build --release -p desk-foreman-runner-manager --bin desk-foreman-runner-manager
       binary_mappings: '[{"source":"target/release/desk-foreman-runner-manager","destination":"desk-foreman-runner-manager"}]'
       frontend_enabled: false
