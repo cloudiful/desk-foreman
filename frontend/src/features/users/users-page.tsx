@@ -49,7 +49,7 @@ import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
 import { TablePagination } from '@/components/table-pagination'
 import { Badge, Button, Input } from '@cloudiful/ui/controls'
-import { Card, CardContent } from '@/components/ui/card'
+import { ListLayout } from '@cloudiful/ui/table'
 import {
   Select,
   SelectContent,
@@ -364,7 +364,7 @@ export function UsersPage() {
   ]
 
   return (
-    <div className="space-y-6">
+    <>
       <PageHeader
         actions={
           <>
@@ -393,148 +393,151 @@ export function UsersPage() {
         }
       />
 
-      <Card>
-        <FilterBar
-          className="p-4"
-          label={t('users.filters.label')}
-          actions={
-            <>
-              <span className="text-sm text-muted-foreground">
-                {t('users.count', { shown: rows.length, total })}
-              </span>
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setSearch('')
-                  setRoleFilter('all')
-                  setStatusFilter('all')
-                  setPage(1)
-                }}
-              >
-                {t('users.filters.reset')}
-              </Button>
-            </>
-          }
-          advanced={{
-            label: t('users.filters.advanced'),
-            expanded: advancedExpanded,
-            onExpandedChange: setAdvancedExpanded,
-            appliedCount:
-              Number(roleFilter !== 'all') + Number(statusFilter !== 'all'),
-            appliedCountLabel: (count) =>
-              t('users.filters.appliedCount', { count }),
-            content: (
-              <div className="flex flex-wrap items-center gap-2">
-                <Select
-                  value={roleFilter}
-                  onValueChange={(value) => setRoleFilter(value as RoleFilter)}
+      <ListLayout
+        toolbar={
+          <FilterBar
+            label={t('users.filters.label')}
+            actions={
+              <>
+                <span className="text-sm text-muted-foreground">
+                  {t('users.count', { shown: rows.length, total })}
+                </span>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setSearch('')
+                    setRoleFilter('all')
+                    setStatusFilter('all')
+                    setPage(1)
+                  }}
                 >
-                  <SelectTrigger
-                    className="w-36"
-                    aria-label={t('users.filters.allRoles')}
+                  {t('users.filters.reset')}
+                </Button>
+              </>
+            }
+            advanced={{
+              label: t('users.filters.advanced'),
+              expanded: advancedExpanded,
+              onExpandedChange: setAdvancedExpanded,
+              appliedCount:
+                Number(roleFilter !== 'all') + Number(statusFilter !== 'all'),
+              appliedCountLabel: (count) =>
+                t('users.filters.appliedCount', { count }),
+              content: (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Select
+                    value={roleFilter}
+                    onValueChange={(value) =>
+                      setRoleFilter(value as RoleFilter)
+                    }
                   >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">
-                      {t('users.filters.allRoles')}
-                    </SelectItem>
-                    <SelectItem value="admin">
-                      {t('users.filters.admins')}
-                    </SelectItem>
-                    <SelectItem value="user">
-                      {t('users.filters.users')}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                <Select
-                  value={statusFilter}
-                  onValueChange={(value) =>
-                    setStatusFilter(value as StatusFilter)
-                  }
-                >
-                  <SelectTrigger
-                    className="w-36"
-                    aria-label={t('users.filters.allStatuses')}
+                    <SelectTrigger
+                      className="w-36"
+                      aria-label={t('users.filters.allRoles')}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">
+                        {t('users.filters.allRoles')}
+                      </SelectItem>
+                      <SelectItem value="admin">
+                        {t('users.filters.admins')}
+                      </SelectItem>
+                      <SelectItem value="user">
+                        {t('users.filters.users')}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Select
+                    value={statusFilter}
+                    onValueChange={(value) =>
+                      setStatusFilter(value as StatusFilter)
+                    }
                   >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">
-                      {t('users.filters.allStatuses')}
-                    </SelectItem>
-                    <SelectItem value="active">
-                      {t('users.filters.active')}
-                    </SelectItem>
-                    <SelectItem value="inactive">
-                      {t('users.filters.inactive')}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            ),
-          }}
-        >
-          <Input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t('users.searchPlaceholder')}
-            aria-label={t('users.searchPlaceholder')}
-            className="w-full md:max-w-xs"
+                    <SelectTrigger
+                      className="w-36"
+                      aria-label={t('users.filters.allStatuses')}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">
+                        {t('users.filters.allStatuses')}
+                      </SelectItem>
+                      <SelectItem value="active">
+                        {t('users.filters.active')}
+                      </SelectItem>
+                      <SelectItem value="inactive">
+                        {t('users.filters.inactive')}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              ),
+            }}
+          >
+            <Input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={t('users.searchPlaceholder')}
+              aria-label={t('users.searchPlaceholder')}
+              className="w-full md:max-w-xs"
+            />
+          </FilterBar>
+        }
+        pagination={
+          <TablePagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
           />
-        </FilterBar>
-
-        <CardContent className="p-0">
-          {usersQuery.error ? (
-            <div className="p-4">
-              <ErrorAlert
-                error={errorMessage(usersQuery.error, t('users.errors.load'))}
-                onRetry={() => void usersQuery.refetch()}
-              />
-            </div>
-          ) : (
-            <UserActions value={dropdown}>
-              <DataTable
-                wrapRow={(row, element) => (
-                  <ContextMenu>
-                    <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
-                    <ContextMenuPortal>
-                      <ContextMenuContent
-                        data-theme="dark"
-                        onClick={(event) => event.stopPropagation()}
-                        onContextMenu={(event) => event.stopPropagation()}
-                      >
-                        {commands(row, true)}
-                      </ContextMenuContent>
-                    </ContextMenuPortal>
-                  </ContextMenu>
-                )}
-                columns={columns}
-                data={rows}
-                getRowId={(row) => String(row.user_id)}
-                loading={usersQuery.isPending}
-                emptyTitle={
-                  search
-                    ? t('users.empty.matchingTitle')
-                    : t('users.empty.title')
-                }
-                emptyDescription={
-                  search
-                    ? t('users.empty.searchDescription')
-                    : t('users.empty.description')
-                }
-                caption={t('users.table.user')}
-              />
-            </UserActions>
-          )}
-        </CardContent>
-
-        <TablePagination
-          page={page}
-          totalPages={totalPages}
-          onPageChange={setPage}
-        />
-      </Card>
+        }
+      >
+        {usersQuery.error ? (
+          <div className="p-4">
+            <ErrorAlert
+              error={errorMessage(usersQuery.error, t('users.errors.load'))}
+              onRetry={() => void usersQuery.refetch()}
+            />
+          </div>
+        ) : (
+          <UserActions value={dropdown}>
+            <DataTable
+              fill
+              page={page}
+              pageSize={PAGE_SIZE}
+              wrapRow={(row, element) => (
+                <ContextMenu>
+                  <RowContextMenuTrigger>{element}</RowContextMenuTrigger>
+                  <ContextMenuPortal>
+                    <ContextMenuContent
+                      data-theme="dark"
+                      onClick={(event) => event.stopPropagation()}
+                      onContextMenu={(event) => event.stopPropagation()}
+                    >
+                      {commands(row, true)}
+                    </ContextMenuContent>
+                  </ContextMenuPortal>
+                </ContextMenu>
+              )}
+              columns={columns}
+              data={rows}
+              getRowId={(row) => String(row.user_id)}
+              loading={usersQuery.isPending}
+              emptyTitle={
+                search ? t('users.empty.matchingTitle') : t('users.empty.title')
+              }
+              emptyDescription={
+                search
+                  ? t('users.empty.searchDescription')
+                  : t('users.empty.description')
+              }
+              caption={t('users.table.user')}
+            />
+          </UserActions>
+        )}
+      </ListLayout>
 
       {formTarget !== undefined ? (
         <UserFormDialog
@@ -589,6 +592,6 @@ export function UsersPage() {
           if (!open && !deactivateUser.isPending) setDeactivateTarget(null)
         }}
       />
-    </div>
+    </>
   )
 }

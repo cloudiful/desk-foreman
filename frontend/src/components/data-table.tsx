@@ -5,6 +5,7 @@ import {
   type RowData,
 } from '@tanstack/react-table'
 import { DataTableView, type DataTableRowWrapper } from '@cloudiful/ui/table'
+import { useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EmptyState, LoadingState } from '@cloudiful/ui/feedback'
 
@@ -19,6 +20,9 @@ interface DataTableProps<TData extends RowData> {
   data: TData[]
   getRowId: (row: TData, index: number) => string
   loading?: boolean
+  fill?: boolean
+  page?: number
+  pageSize?: number
   emptyTitle?: string
   emptyDescription?: string
   caption?: string
@@ -35,6 +39,9 @@ export function DataTable<TData extends RowData>({
   data,
   getRowId,
   loading = false,
+  fill,
+  page,
+  pageSize,
   emptyTitle,
   emptyDescription,
   caption,
@@ -48,9 +55,17 @@ export function DataTable<TData extends RowData>({
     getRowId: (row, index) => getRowId(row, index),
   })
 
-  return (
+  const host = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const port = host.current?.querySelector('.desk-table-scroll')
+    if (port) port.scrollTop = 0
+  }, [page, pageSize])
+
+  const view = (
     <DataTableView
+      className={fill ? 'desk-table-scroll' : undefined}
       table={table}
+      fill={fill}
       label={caption ?? emptyTitle ?? t('shared.empty.noData')}
       wrapRow={
         wrapRow ? (row, element) => wrapRow(row.original, element) : undefined
@@ -68,4 +83,9 @@ export function DataTable<TData extends RowData>({
       }
     />
   )
+  return fill ? (
+    <div ref={host} className="h-full">
+      {view}
+    </div>
+  ) : view
 }
