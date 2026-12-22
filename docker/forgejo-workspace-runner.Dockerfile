@@ -1,4 +1,4 @@
-FROM dockerhub.cloud1ful.com/library/debian:trixie-slim AS workspace-runner
+FROM debian:trixie-slim AS workspace-runner
 
 COPY docker/apt-cloud1ful-insecure.conf /etc/apt/apt.conf.d/99apt-cloud1ful-insecure
 COPY docker/debian.sources /etc/apt/sources.list.d/debian.sources
