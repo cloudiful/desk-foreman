@@ -38,3 +38,6 @@ ignorePatterns = [
   "openapi.json",
   "src/generated/",
 ]
+
+[run]
+bun = true
