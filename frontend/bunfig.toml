@@ -1,2 +1,40 @@
 [install]
 exact = false
+
+[lint]
+ignorePatterns = [
+  "dist/",
+  "node_modules/",
+  "src/generated/",
+  "src/**/*.js",
+  "src/**/*.d.ts",
+  "*.tsbuildinfo",
+]
+
+[lint.rules]
+"no-console" = "off"
+"@typescript-eslint/no-explicit-any" = "off"
+"@typescript-eslint/no-unused-vars" = [
+  "warn",
+  { argsIgnorePattern = "^_", varsIgnorePattern = "^_" },
+]
+"react-hooks/rules-of-hooks" = "error"
+"react-hooks/exhaustive-deps" = "warn"
+"react/only-export-components" = [
+  "warn",
+  { allowConstantExport = true, allowExportNames = [
+    "buttonVariants",
+    "badgeVariants",
+    "tabsListVariants",
+  ] },
+]
+
+[fmt]
+semi = false
+singleQuote = true
+ignorePatterns = [
+  "components.d.ts",
+  "auto-imports.d.ts",
+  "openapi.json",
+  "src/generated/",
+]

@@ -5,12 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "bun run gen:client && tsc -b && vite build",
-    "typecheck": "tsc -b",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "build": "bun run gen:client && bun check --no-script -b && vite build",
+    "typecheck": "bun check --no-script -b",
+    "lint": "bun lint --no-script",
+    "lint:fix": "bun lint --no-script --fix",
+    "format": "bun fmt --no-script",
+    "format:check": "bun fmt --no-script --check",
     "gen:spec": "RUSTC_WRAPPER= cargo run --manifest-path ../Cargo.toml --bin export-openapi openapi.json",
     "gen:client": "openapi-ts",
     "gen:api": "bun run gen:spec && bun run gen:client"
@@ -43,22 +43,14 @@
     "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
     "@hey-api/openapi-ts": "0.99.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
-    "eslint": "^10.14.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-react-refresh": "^0.5.7",
-    "globals": "^17.14.0",
-    "prettier": "^3.10.1",
     "tailwindcss": "^4.3.5",
     "typescript": "6.0.3",
-    "typescript-eslint": "^8.72.2",
     "vite": "^8.3.8"
   }
 }
